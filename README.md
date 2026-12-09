@@ -68,6 +68,20 @@ Para recargar el backend durante el desarrollo, añade explícitamente
 `-f compose.yaml -f docker-compose.override.yml` a los comandos Compose.
 El override monta el código y un directorio local para uploads.
 
+### Cuentas de PostgreSQL locales
+
+- **Administración.** `pa_app` es el propietario y superusuario de la instancia
+  local. Úsalo para preparar el esquema, aplicar migraciones y administrar la
+  base.
+- **Aplicación.** `pa_runtime` usa su propia contraseña y recibe permisos de
+  aplicación a través de `software_pa_app`, un rol sin inicio de sesión.
+- **Consulta.** El arranque provisiona los roles de administración y de
+  aplicación. Si alguien necesita acceso de solo lectura a esa instancia,
+  crea un usuario personal con `CONNECT`, `USAGE` y `SELECT` sobre los
+  objetos autorizados. Verifica sus permisos efectivos y usa TCP con SCRAM.
+  El acceso al contenedor por Docker permite administrar la instancia mediante
+  el socket local y debe reservarse a sus administradores.
+
 El proyecto `ssalfer-dev` usa volúmenes propios de base y documentos. Para
 recuperar un entorno PA5, conserva sus archivos Compose explícitos y su
 nombre de proyecto original. Antes de trasladar datos al nuevo entorno,
@@ -75,6 +89,13 @@ respalda la base y los documentos. Restaura lógicamente con los roles y
 extensiones requeridos y comprueba la restauración antes de retirar los
 volúmenes anteriores. Montar directamente el directorio de datos de PA5 en
 Alpine puede cambiar el comportamiento de las collations y los índices.
+
+**Alcance de la validación.** Se verificó la actualización de esquema
+`034` a `035` con datos sintéticos. Queda pendiente ensayar una
+restauración lógica desde PA5 Debian a este entorno Alpine. Antes de adoptar
+una base PA5 existente, verifica en una copia independiente los roles,
+extensiones y collations, y el acceso a los documentos restaurados.
+
 
 ### Bootstrap del primer administrador
 
