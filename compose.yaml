@@ -10,6 +10,8 @@ services:
     build:
       context: ./deploy/db
     pull_policy: build
+    environment:
+      POSTGRES_INITDB_ARGS: --auth-local=trust --auth-host=scram-sha-256
     volumes:
       # A separate volume avoids opening a cluster created by the Debian/PA5 image.
       - postgres_data_dev37:/var/lib/postgresql/data
