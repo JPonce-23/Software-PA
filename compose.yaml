@@ -1,0 +1,44 @@
+# Default local stack. Release and recovery Compose files are selected explicitly.
+name: ssalfer-dev
+
+services:
+  db:
+    extends:
+      file: docker-compose.yml
+      service: db
+    image: ssalfer-db-dev:pg15-postgis37
+    build:
+      context: ./deploy/db
+    pull_policy: build
+    environment:
+      POSTGRES_INITDB_ARGS: --auth-local=trust --auth-host=scram-sha-256
+    volumes:
+      # A separate volume avoids opening a cluster created by the Debian/PA5 image.
+      - postgres_data_dev37:/var/lib/postgresql/data
+    healthcheck:
+      # The image's temporary initialization server only listens on its Unix socket.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+
+  backend:
+    extends:
+      file: docker-compose.yml
+      service: backend
+    image: ssalfer-backend-dev:local
+    pull_policy: build
+    environment:
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5174}
+
+  frontend_ssalfer:
+    extends:
+      file: docker-compose.ssalfer.yml
+      service: frontend_ssalfer
+
+  pgadmin:
+    extends:
+      file: docker-compose.yml
+      service: pgadmin
+
+volumes:
+  postgres_data_dev37:
+  pgadmin_data:
+  uploads_data:
