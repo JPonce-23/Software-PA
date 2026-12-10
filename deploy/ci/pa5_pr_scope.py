@@ -1,56 +1,52 @@
-"""Return success only for a verified, frontend-only PR merge diff."""
+"""Return success only when the verified PR diff does not affect PA5 supply."""
 
-import re
 import subprocess
 import sys
 
 
-NAME = rb"[A-Za-z0-9_-]+"
-HTML = re.compile(rb"frontend-ssalfer/(?:Index|dashboard|pages/" + NAME + rb")\.html")
-FRONTEND = (
-    HTML,
-    re.compile(rb"frontend-ssalfer/js/(?:api/|utils/)?" + NAME + rb"\.js"),
-    re.compile(rb"frontend-ssalfer/styles/" + NAME + rb"\.css"),
-    re.compile(rb"tests/frontend-ssalfer/(?:helpers/)?" + NAME + rb"\.cjs"),
+SUPPLY_INPUTS = (
+    ".github/workflows/pa5-verify.yml",
+    ".github/workflows/publish-pa5-ghcr.yml",
+    "backend/native/postgis",
+    "deploy/ci",
+    "publisher/pa5",
+    "docs/security/ss09/native-pa5.json",
+    "tests/security/test_pa5_ci_supply.py",
+    "tests/security/test_pa5_native_local.py",
+    "tests/qa/gdal36_pa5_contract.py",
+    ":(exclude,glob,icase)**/*.md",
 )
-INVENTORY = b"docs/security/ss08/inventario-recursos.json"
-CONFIG = {b"frontend-ssalfer/js/config.js", b"frontend-ssalfer/js/env.js"}
-SUPPLY_NAMES = re.compile(rb"pa5|supply|exceljs|sheetjs", re.IGNORECASE)
-TEXT_CHANGE = re.compile(rb":(?:000000|100644) (?:000000|100644) [0-9a-f]+ [0-9a-f]+ [AMD]")
+SHARED_COMPOSE = (".env.example", "compose.yaml", ":(glob)docker-compose*.yml")
+PA5_SELECTOR = (
+    r"^[[:space:]]*(PA5_GHCR_IMAGE[[:space:]]*="
+    r"|[^[:space:]#].*(software-pa-libgdal36-candidate|software-pa-native-postgis|PA5_GHCR_IMAGE))"
+)
+LEGACY_DB_POLICY = r"^[[:space:]]*(platform|pull_policy)[[:space:]]*:"
 
 
-def frontend_only(diff):
-    fields = diff.split(b"\0")
-    if len(fields) < 3 or len(fields) % 2 == 0 or fields[-1]:
-        return False
-
-    paths = set()
-    for change, path in zip(fields[0:-1:2], fields[1:-1:2]):
-        if not TEXT_CHANGE.fullmatch(change):
-            return False
-        if path != INVENTORY and (
-            path in CONFIG or SUPPLY_NAMES.search(path)
-            or not any(pattern.fullmatch(path) for pattern in FRONTEND)
-        ):
-            return False
-        paths.add(path)
-
-    return INVENTORY not in paths or any(HTML.fullmatch(path) for path in paths)
-
-
-def frontend_only_pr(base, head):
+def unrelated_pr(base, head):
     def git(*args):
         return subprocess.check_output(["git", *args], stderr=subprocess.DEVNULL)
 
+    def changed(paths, *options):
+        return git(
+            "diff", "--no-ext-diff", "--no-textconv", "--no-renames", "--name-only",
+            "-z", *options, "HEAD^1", "HEAD", "--", *paths,
+        )
+
     try:
-        # GitHub's PR checkout is a merge commit. Check both parents before using its diff.
+        # Check both parents of GitHub's PR merge commit before classifying its diff.
         parents = git("show", "-s", "--format=%P", "HEAD").split()
         if parents != [base.encode("ascii"), head.encode("ascii")]:
             return False
-        return frontend_only(git("diff", "--raw", "--no-renames", "-z", "HEAD^1", "HEAD", "--"))
+        return not (
+            changed(SUPPLY_INPUTS)
+            or changed(SHARED_COMPOSE, "-G", PA5_SELECTOR)
+            or changed(("docker-compose.yml",), "-G", LEGACY_DB_POLICY)
+        )
     except (OSError, subprocess.CalledProcessError, UnicodeEncodeError):
         return False
 
 
 if __name__ == "__main__":
-    sys.exit(0 if len(sys.argv) == 3 and frontend_only_pr(*sys.argv[1:]) else 1)
+    sys.exit(0 if len(sys.argv) == 3 and unrelated_pr(*sys.argv[1:]) else 1)

@@ -28,7 +28,7 @@ jobs:
     name: PA5 offline supply contracts
     runs-on: ubuntu-24.04
     outputs:
-      frontend_only: ${{ steps.scope.outputs.frontend_only }}
+      skip_native: ${{ steps.scope.outputs.skip_native }}
     timeout-minutes: 10
     permissions:
       contents: read
@@ -50,7 +50,7 @@ jobs:
           PA5_PR_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           if python3 -B deploy/ci/pa5_pr_scope.py "$PA5_PR_BASE" "$PA5_PR_HEAD"; then
-            printf 'frontend_only=true\n' >> "$GITHUB_OUTPUT"
+            printf 'skip_native=true\n' >> "$GITHUB_OUTPUT"
           fi
       - name: Install existing pinned static-test tools
         run: |
@@ -70,7 +70,7 @@ jobs:
       ((github.event_name == 'pull_request' &&
         github.event.pull_request.head.repo.full_name == github.repository &&
         !github.event.pull_request.draft &&
-        needs.pa5-contracts.outputs.frontend_only != 'true') ||
+        needs.pa5-contracts.outputs.skip_native != 'true') ||
        (github.event_name == 'workflow_dispatch' &&
         (github.ref == 'refs/heads/dev' ||
          github.ref == 'refs/heads/security/integracion-pa5-final-20261118')))
