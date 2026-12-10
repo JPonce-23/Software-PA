@@ -393,7 +393,7 @@
           "kind": "script",
           "url": "/js/dashboard.js",
           "path": "frontend-ssalfer/js/dashboard.js",
-          "sha256": "1542d865926ecb4d51a84957a8af2ea1019629a57d65870eaade62e3f424efa1"
+          "sha256": "7133787e3b48f39017de945aeccc6303fc8e655e14a37563da15857dfb8cbdd3"
         },
         {
           "kind": "script",
@@ -951,7 +951,7 @@
           "kind": "script",
           "url": "/js/dashboard.js",
           "path": "frontend-ssalfer/js/dashboard.js",
-          "sha256": "1542d865926ecb4d51a84957a8af2ea1019629a57d65870eaade62e3f424efa1"
+          "sha256": "7133787e3b48f39017de945aeccc6303fc8e655e14a37563da15857dfb8cbdd3"
         },
         {
           "kind": "script",
