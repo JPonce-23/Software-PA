@@ -52,13 +52,14 @@ async function load(file='resumenProyecto.js',{search='?id_proyecto=1',get=async
         ReportesAPI:{obtenerResumenProyecto:async()=>new Proxy({},{get:()=>0})},
         SSALFER_FORMAT:{formatearFecha:String},
         ClienteAPI:{get:async url=>{calls.push(url);return get(url);}}};
-    const context=vm.createContext({document,window,URL,URLSearchParams,console,
-        location:{search,href:'https://qa.invalid/page'+search},history:{replaceState(){}},
+    const location=new URL('https://qa.invalid/page'+search);
+    const context=vm.createContext({document,window,URL,URLSearchParams,console,location,
+        history:{replaceState(_state,_title,url){location.href=String(url);}},
         Option:class{constructor(text,value){this.textContent=text;this.value=value;}}});
     vm.runInContext(fs.readFileSync(path.join(root,'frontend-ssalfer/js',file),'utf8'),context);
     await ready();
     assert.ok(!node(file==='resumenProyecto.js'?'rpError':'sfError').textContent);
-    return {node,dialogs,calls};
+    return {node,dialogs,calls,location};
 }
 const row=(id,name='Synthetic nucleus',total=1,realizados=1,pendientes=0)=>({id_proyecto_nucleo:id,nombre_nucleo:name,total,realizados,pendientes});
 
@@ -195,4 +196,25 @@ test('FIFONAFE without a summary origin returns to the chosen project or dashboa
     await tracking.node('sfProyecto').onchange();
     assert.equal(tracking.node('btnVolver').href,'/dashboard.html');
     assert.equal(tracking.node('btnVolver').textContent,'Volver al tablero');
+});
+
+
+test('FIFONAFE scope stays in the URL when sharing, reloading or clearing the filter',async()=>{
+    const get=async()=>({items:[],total:0,individuales:0,colectivos:0,hay_mas:false});
+    const page=await load('seguimientoFifonafe.js',{search:'?id_proyecto=1&origen=resumen&ambito=individual',get});
+
+    page.node('sfAmbito').value='colectivo';
+    await page.node('sfAmbito').onchange();
+    assert.equal(new URL(page.calls.at(-1),'https://qa.invalid').searchParams.get('ambito'),'colectivo');
+    assert.equal(page.location.searchParams.get('ambito'),'colectivo');
+    assert.equal(page.location.searchParams.get('id_proyecto'),'1');
+    assert.equal(page.location.searchParams.get('origen'),'resumen');
+
+    const reloaded=await load('seguimientoFifonafe.js',{search:page.location.search,get});
+    assert.equal(new URL(reloaded.calls[0],'https://qa.invalid').searchParams.get('ambito'),'colectivo');
+    reloaded.node('sfAmbito').value='';
+    await reloaded.node('sfAmbito').onchange();
+    assert.equal(new URL(reloaded.calls.at(-1),'https://qa.invalid').searchParams.has('ambito'),false);
+    assert.equal(reloaded.location.searchParams.has('ambito'),false);
+    assert.equal(reloaded.location.searchParams.get('origen'),'resumen');
 });
