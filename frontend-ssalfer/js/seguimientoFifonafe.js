@@ -6,6 +6,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     const fecha = v => window.SSALFER_FORMAT.formatearFecha(v);
     const api = window.ClienteAPI;
     const dialogo = $("sfDetalle");
+    const volver = $("btnVolver");
+    const parametros = new URLSearchParams(location.search);
+    const regreso = parametros.get("origen") === "resumen"
+        ? { ruta: "/pages/resumenProyecto.html?id_proyecto=", texto: "Volver al resumen" }
+        : { ruta: "/pages/fichaProyecto.html?id=", texto: "Volver al proyecto" };
     const nombres = {espera_firma:"En espera de firma", bienes_distintos_tierra:"Bienes distintos a la tierra", observaciones_importantes:"Observaciones importantes"};
     const pasos = [["oficio_fifonafe_dgaopr","Oficio FIFONAFE a DGAOPR/Representación"],["oficio_dgaopr_representacion","Oficio DGAOPR a Representación"],["respuesta_representacion_dgaopr","Respuesta de Representación a DGAOPR"],["respuesta_dgaopr_fifonafe","Respuesta final a FIFONAFE"]];
     let revision=0, skip=0, resultado=null, editando=null, permisos=false, origenFoco=null;
@@ -42,6 +47,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     dialogo.addEventListener("close",()=>{editando=null;origenFoco?.focus();});
     async function cargar() {
         const actual=++revision, id=$("sfProyecto").value;
+        volver.href = id ? regreso.ruta + encodeURIComponent(id) : "/dashboard.html";
+        volver.textContent = id ? regreso.texto : "Volver al tablero";
         resultado=null;$("sfListado").replaceChildren();$("sfError").hidden=true;
         $("sfAnterior").disabled=true;$("sfSiguiente").disabled=true;$("sfRegistrar").disabled=!id;
         $("sfIndividuales").textContent="—";$("sfColectivos").textContent="—";$("sfPagina").textContent="";
@@ -85,8 +92,24 @@ document.addEventListener("DOMContentLoaded", async () => {
         try {const versions=await window.DocumentosAPI.listarVersiones(Number(btn.dataset.documento));const latest=[...versions].sort((a,b)=>b.numero_version-a.numero_version)[0];if(!latest)throw new Error("El documento está registrado, pero aún no tiene un archivo cargado.");await window.SSALFER_GESTION.descargar(`/documentos/versiones/${latest.id_documento_version}/descarga`,latest.nombre_original);if(mensaje?.isConnected)mensaje.textContent="Descarga preparada.";}
         catch(err){if(mensaje?.isConnected)mensaje.textContent=err.mensaje||err.message;}finally{btn.disabled=false;}
     });
-    $("sfProyecto").onchange=()=>{skip=0;if(dialogo.open)dialogo.close();const url=new URL(location.href);url.searchParams.set("id_proyecto",$("sfProyecto").value);history.replaceState(null,"",url);$("btnVolver").onclick=()=>location.href=`/pages/fichaProyecto.html?id=${encodeURIComponent($("sfProyecto").value)}`;cargar();};
-    $("sfAmbito").onchange=()=>{skip=0;cargar();};$("sfActualizar").onclick=()=>cargar();
+    function cambiarFiltros() {
+        skip = 0;
+        if (dialogo.open) dialogo.close();
+        const url = new URL(location.href);
+        const filtros = [
+            ["id_proyecto", $("sfProyecto").value],
+            ["ambito", $("sfAmbito").value],
+        ];
+        for (const [parametro, valor] of filtros) {
+            if (valor) url.searchParams.set(parametro, valor);
+            else url.searchParams.delete(parametro);
+        }
+        history.replaceState(null, "", url);
+        return cargar();
+    }
+    $("sfProyecto").onchange = cambiarFiltros;
+    $("sfAmbito").onchange = cambiarFiltros;
+    $("sfActualizar").onclick=()=>cargar();
     $("sfAnterior").onclick=()=>{skip=Math.max(0,skip-50);cargar();};$("sfSiguiente").onclick=()=>{skip+=50;cargar();};
     $("sfRegistrar").onclick=async()=>{
         const id=$("sfProyecto").value,actual=revision;abrir("Registrar COP o vincular seguimiento","<p>Consultando núcleos…</p>");
@@ -95,5 +118,5 @@ document.addEventListener("DOMContentLoaded", async () => {
             $("sfNucleo").onchange=async()=>{const pn=$("sfNucleo").value;$("sfAccionesRegistro").replaceChildren();if(!pn)return;try{const afectaciones=await window.AfectacionesAPI.listarPorProyectoNucleo(pn);if(!$("sfNucleo")||$("sfNucleo").value!==pn)return;$("sfAccionesRegistro").innerHTML=`<p><a href="/pages/fifonafe.html?id_proyecto_nucleo=${pn}">Registrar o vincular trámite FIFONAFE a las afectaciones</a></p><h3>Registrar COP</h3>${afectaciones.map(a=>`<p><a href="/pages/nuevoConvenio.html?id_afectacion=${a.id_afectacion}&id_proyecto_nucleo=${pn}">Nueva captura · afectación ${a.id_afectacion} · ${e(a.tipo_afectacion)}</a></p>`).join("")||`<p>Primero registra una afectación.</p><a href="/pages/afectacion.html?id_proyecto_nucleo=${pn}">Registrar afectación</a>`}`;}catch(err){if($("sfAccionesRegistro"))$("sfAccionesRegistro").textContent=err.message;}};
         }catch(err){if(dialogo.open)$("sfDetalleContenido").textContent=err.message;}
     };
-    try {const sesion=await window.AuthAPI.requerirSesion();if(!sesion)return;permisos=["admin","operador"].includes(sesion.user.rol);$("sfRegistrar").hidden=!permisos;const proyectos=await window.ProyectosAPI.listar();proyectos.forEach(p=>$("sfProyecto").add(new Option(p.nombre_proyecto,p.id_proyecto)));$("sfProyecto").value=new URLSearchParams(location.search).get("id_proyecto")||"";const ambitoInicial=new URLSearchParams(location.search).get("ambito");if(["individual","colectivo"].includes(ambitoInicial))$("sfAmbito").value=ambitoInicial;await cargar();}catch(err){error(err);}
+    try {const sesion=await window.AuthAPI.requerirSesion();if(!sesion)return;permisos=["admin","operador"].includes(sesion.user.rol);$("sfRegistrar").hidden=!permisos;const proyectos=await window.ProyectosAPI.listar();proyectos.forEach(p=>$("sfProyecto").add(new Option(p.nombre_proyecto,p.id_proyecto)));$("sfProyecto").value=parametros.get("id_proyecto")||"";const ambitoInicial=parametros.get("ambito");if(["individual","colectivo"].includes(ambitoInicial))$("sfAmbito").value=ambitoInicial;await cargar();}catch(err){error(err);}
 });

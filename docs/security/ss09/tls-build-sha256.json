@@ -19,8 +19,8 @@
     },
     {
       "path": "deploy/tls/headers.conf",
-      "sha256": "634889e5ad8564963a1e002b65f598b091d7ffb3dceb52743453d05b9680402b",
-      "size": 783
+      "sha256": "a397a49be11273b9f96b00f2ed9c5d8582a4fd62fcf81a2f75123e1e9c826b8e",
+      "size": 997
     },
     {
       "path": "deploy/tls/proxy.conf",

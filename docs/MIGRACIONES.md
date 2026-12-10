@@ -1,7 +1,7 @@
 # Gestión de Migraciones de Base de Datos — SOFTWARE-PA
 
 > **Autoridad:** Documentación canónica del versionado del esquema de base de datos en PostgreSQL 15 / PostGIS.  
-> **Esquema ejecutable vigente:** **029** (`GET /health` reporta el máximo registrado en `schema_migrations` de cada base; su disponibilidad en el repositorio no significa despliegue).
+> **Esquema ejecutable vigente:** **035** (`GET /health` reporta el máximo registrado en `schema_migrations` de cada base; su disponibilidad en el repositorio no significa despliegue).
 > **B-04:** La 027 permite `actividad_campo` como objetivo documental directo.
 > **B-03:** La 028 incorpora clasificación documental controlada y conserva el texto legado sin backfill.
 
@@ -14,13 +14,13 @@
 2. **Verificación de integridad por Checksum:**  
    El runner oficial (`backend/scripts/run_migrations.sh`) calcula el hash criptográfico SHA-256 de cada archivo `.sql`. Si un archivo ya registrado en `public.schema_migrations` sufre alteraciones en su contenido, el proceso de arranque se detiene de inmediato con error.
 3. **Evolución Forward-Only:**  
-   Cualquier corrección, ajuste o extensión debe implementarse exclusivamente a través de una **nueva migración incremental hacia adelante** posterior a la versión aplicada. No se modifican los archivos históricos `001` a `028`. La 025 conserva el contenido funcional del antiguo 024 GIS; su adopción excepcional se documenta abajo y se aplicó únicamente en `software_pa_test`.
+   Cualquier corrección, ajuste o extensión debe implementarse exclusivamente a través de una **nueva migración incremental hacia adelante** posterior a la versión aplicada. Conserva intactos los archivos históricos ya aplicados. La 025 conserva el contenido funcional del antiguo 024 GIS; su adopción excepcional se documenta abajo y se aplicó únicamente en `software_pa_test`.
 4. **Instalación limpia:**  
-   En una base de datos vacía, la ejecución de las migraciones inicia directamente en `001_baseline_v1.sql` y avanza secuencialmente hasta `029_diagnosticos_conciliacion_gis.sql`. Los archivos preliminares anteriores a baseline v1 no se reproducen ni forman parte del árbol de migraciones.
+   En una base de datos vacía, la ejecución de las migraciones inicia directamente en `001_baseline_v1.sql` y avanza secuencialmente hasta `035_endurecer_auditoria_search_path.sql`. Los archivos preliminares anteriores a baseline v1 no se reproducen ni forman parte del árbol de migraciones.
 
 ---
 
-## 2. Inventario Canónico de Migraciones Vigentes (001–029)
+## 2. Inventario Canónico de Migraciones Vigentes (001–035)
 
 | Versión | Archivo SQL | Checksum SHA-256 Verificado | Propósito y Contenido Principal |
 |---|---|---|---|
@@ -53,6 +53,12 @@
 | **027** | `027_actividad_campo_objetivo_documental.sql` | `d5371660b3d0f6a257bcdffe453feb72984b225d24804991e6b4cf7c1ce68665` | Añade únicamente `actividad_campo` a `chk_documento_vinculo_tipo`, preservando sus 22 tipos anteriores. No modifica datos ni el contrato de `ExpedienteRequisito`. |
 | **028** | `028_catalogo_tipo_documento.sql` | `1395d96c59af2fe2192598af13bd5e4f88ca675d4d35e9ba4f19d25cfc7bc845` | Catálogo documental V1 de 27 opciones y FK nullable en Documento; conserva texto legado y todos los históricos sin backfill. Protege OTRO, tipos inactivos, inmutabilidad de código y baja lógica. |
 | **029** | `029_diagnosticos_conciliacion_gis.sql` | `284f8a26fc5d1215f21055657a5171431d1df4ee8d0151dc58071e38731e9716` | JSONB nullable informativo por resultado GIS, sin backfill; check del sobre V1 e índice de lectura por feature. Conserva matching, permisos y triggers inmutables. |
+| **030** | `030_rbac_gis_revisiones.sql` | `aa8f3f568b3abb42751202301b980d9e5dda15db2d7070c661648445e050423d` | Modos de revisión GIS y sus permisos. |
+| **031** | `031_operaciones_documentales.sql` | `ca02cb3c6298e2fe5cef9ff80800414c56ce1684a0fe27c5c9fb12d1ec149d35` | Registro y coordinación de operaciones documentales. |
+| **032** | `032_recuperacion_documental_controlada.sql` | `8bc71bb758acad025e5659d2581e0de978b9de17f16bf00c755f19e01bb6fbed` | Recuperación controlada de operaciones documentales. |
+| **033** | `033_restringir_flatgeobuf.sql` | `4a5ec77cbbd5a8a739ebb359a529bc19d4d048f89c6fef6d4ff4b8551be34e1f` | Restringe los decodificadores FlatGeobuf. |
+| **034** | `034_seguimiento_fifonafe_etiquetas.sql` | `75e07a23e96da26d1a93a5ed90e9a3ad3990a58adc878b50ff9476f659bd1aef` | Seguimiento FIFONAFE y etiquetas por convenio. |
+| **035** | `035_endurecer_auditoria_search_path.sql` | `6e2390b77293cd6be13f8da0d1ae3bfe2f5181afb4deee033b6ba7036d73d4ee` | Fija el search_path y las referencias de la función de auditoría. |
 
 ---
 
@@ -60,13 +66,13 @@
 
 ### Catálogo RAN: sincronización de datos después del esquema
 
-Las migraciones hasta 029 instalan estructura y catálogos estructurales, pero no
+Las migraciones hasta 035 instalan estructura y catálogos estructurales, pero no
 cargan el dataset nacional RAN. B-06 distribuye el CSV aprobado, su manifiesto y
 crosswalk bajo `backend/db/fixtures/`; B-06 no añade migraciones ni cambia 001–028.
 La 029 corresponde exclusivamente a diagnósticos de conciliación GIS.
 
 Orden de una instalación limpia: provisionar PostgreSQL/runtime, ejecutar el
-runner canónico, verificar ledger/schema 029, crear administrador con el bootstrap
+runner canónico, verificar ledger/schema 035, crear administrador con el bootstrap
 owner, cargar el fixture territorial y sincronizar RAN. El fixture territorial
 requiere que el administrador exista. En una base existente comprobar esos
 prerrequisitos; el init de PostgreSQL no sustituye la ejecución del runner.
@@ -139,23 +145,28 @@ El script `backend/scripts/run_migrations.sh` es la herramienta estándar para a
 
 ### 3.1 Flujo automático en contenedor
 
-Al iniciar el contenedor `db`, los scripts de inicialización invocan el runner automáticamente:
+Cuando `db` inicializa un volumen vacío, los scripts crean el usuario de
+aplicación e invocan el runner automáticamente.
+
 ```bash
-# Inicialización y ejecución automática
-docker compose up -d db
+docker compose up -d --wait db
 ```
 
 ### 3.2 Ejecución manual del runner
 
-Para ejecutar o verificar migraciones manualmente desde la computadora anfitriona o en un pipeline de integración continua:
+Para actualizar una base local existente, confirma primero el proyecto Compose
+y el nombre de la base. Detén la API y los demás procesos que escriban y prepara
+una copia restaurable de la base y de los documentos. En el Compose local,
+ejecuta el runner como propietario desde `db` por el socket local:
 
 ```bash
-# Cargar variables de entorno
-set -a; source .env; set +a
-
-# Ejecutar el runner de migraciones
-docker compose exec -T backend bash scripts/run_migrations.sh
+docker compose exec -T db sh -ec \
+  'MIGRATIONS_DIR=/opt/software-pa/migrations exec /opt/software-pa/scripts/run_migrations.sh'
 ```
+
+El runner toma el rol y la base de `POSTGRES_USER` y `POSTGRES_DB` del
+contenedor. Verifica el ledger antes de reanudar la API. Para R2 y entornos
+institucionales, sigue el runbook de la entrega correspondiente.
 
 El script realiza los siguientes pasos para cada archivo `NNN_*.sql`:
 1. Valida el formato del nombre del archivo.

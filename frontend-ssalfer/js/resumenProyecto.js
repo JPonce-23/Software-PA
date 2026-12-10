@@ -37,16 +37,22 @@ document.addEventListener('DOMContentLoaded', async () => {
             <div class="rp-pagos"><h3>Pagos registrados por afectación</h3><strong>${d.pagos_registros === 0 ? 'Sin pagos registrados' : money(d.pagos_total)}</strong><p>${number(d.pagos_registros)} pagos registrados. No se restan de los montos de COP: pertenecen a afectaciones y no existe una relación directa de cada pago con un COP.</p></div></section>
             <details class="rp-metodo"><summary>Qué información incluye este resumen</summary><p>Registros activos de los núcleos vinculados al proyecto. Actividades realizadas: tienen fecha de realización. Asambleas celebradas: tienen convocatoria activa con fecha de realización y resultado «Celebrada»; cada asamblea se cuenta una sola vez. Los porcentajes reflejan el avance sobre lo registrado, no sobre una meta institucional. «Sin dato» indica información no disponible; un cero indica que la consulta no encontró registros.</p></details>`;
     }
+    function enlaceSeguimiento(id, ambito) {
+        const params = new URLSearchParams({id_proyecto: id, origen: 'resumen'});
+        if(ambito) params.set('ambito', ambito);
+        return `/pages/seguimientoFifonafe.html?${params}`;
+    }
     function enlazarTarjetas() {
-        const id = encodeURIComponent($('rpProyecto').value);
+        const proyecto = $('rpProyecto').value;
+        const id = encodeURIComponent(proyecto);
         const cards = [...$('rpContenido').querySelectorAll('article')];
         const targets = [
             [`/pages/fichaProyecto.html?id=${id}#nucleosAgrarios`],
             [null,'parcelas'], [null,'afectaciones'],
             [`/pages/reportesColectivos.html?id_proyecto=${id}`],
             [null,'convocatorias'], [null,'sensibilizacion'], [null,'caminamiento'], [null,'asambleas'],
-            [`/pages/seguimientoFifonafe.html?id_proyecto=${id}&ambito=individual`],
-            [`/pages/seguimientoFifonafe.html?id_proyecto=${id}&ambito=colectivo`],
+            [enlaceSeguimiento(proyecto, 'individual')],
+            [enlaceSeguimiento(proyecto, 'colectivo')],
             [`/pages/reportesConvenios.html?id_proyecto=${id}`],
             [`/pages/reportesConvenios.html?id_proyecto=${id}`]
         ];
@@ -65,18 +71,18 @@ document.addEventListener('DOMContentLoaded', async () => {
         $('rpContenido').querySelector('.rp-pagos').append(pay);
     }
     const dialog=document.createElement('dialog');dialog.className='rp-dialogo';dialog.setAttribute('aria-labelledby','rpDialogTitulo');document.body.append(dialog);
-    let focoOrigen;
+    let focoOrigen, consultaOrigen=0;
     dialog.addEventListener('close',()=>focoOrigen?.focus());
     async function abrirNucleos(scope,control) {
         focoOrigen=control;
-        const actual=revision, id=$('rpProyecto').value;
+        const consulta=++consultaOrigen, actual=revision, id=$('rpProyecto').value;
         dialog.innerHTML='<h2 id="rpDialogTitulo">Consultar registros por núcleo</h2><p>Selecciona un núcleo para abrir sus registros. Azul: registros disponibles. Verde: realizados o con pagos registrados. Anaranjado: pendientes o sin pagos registrados.</p><button type="button" class="rp-cerrar">Cerrar</button><div class="rp-opciones" aria-live="polite">Consultando núcleos…</div>';
         dialog.querySelector('.rp-cerrar').onclick=()=>dialog.close();dialog.showModal();
         try {
             const rows=[];
             for(let skip=0;;skip+=200) {
                 const batch=await window.ClienteAPI.get(`/proyectos/${encodeURIComponent(id)}/resumen-ampliado/origenes?tipo=${encodeURIComponent(scope)}&skip=${skip}&limit=200`);
-                if(actual!==revision||!dialog.open)return;
+                if(consulta!==consultaOrigen||actual!==revision||!dialog.open)return;
                 rows.push(...batch);if(batch.length<200)break;
             }
             const pages={pagos:'afectacion',parcelas:'parcela',afectaciones:'afectacion',convocatorias:'asamblea',asambleas:'asamblea',sensibilizacion:'actividades',caminamiento:'actividades'};
@@ -85,15 +91,17 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const color=scope==='pagos'?(n.realizados>0?'verde':'pendiente'):activity?(n.realizados===n.total?'verde':n.pendientes>0?'pendiente':'azul'):'azul';
                 const label=scope==='pagos'?(n.realizados>0?'Con pagos registrados':'Sin pagos registrados'):activity?`${n.realizados} de ${n.total} realizados · ${n.pendientes} pendientes`:`${n.total} registros disponibles`;
                 return `<a class="rp-origen-${color}" href="/pages/${pages[scope]}.html?id_proyecto_nucleo=${encodeURIComponent(n.id_proyecto_nucleo)}${['sensibilizacion','caminamiento'].includes(scope)?'&tipo_actividad='+scope:''}">${escape(n.nombre_nucleo)}<small>${escape(label)}</small></a>`;}).join('')||'<p>No hay núcleos con registros disponibles para esta consulta.</p>';
-        }catch(err){if(dialog.open)dialog.querySelector('.rp-opciones').textContent=err.mensaje||err.message;}
+        }catch(err){if(consulta===consultaOrigen&&actual===revision&&dialog.open)dialog.querySelector('.rp-opciones').textContent=err.mensaje||err.message;}
     }
     async function load() {
         const current = ++revision, id = $('rpProyecto').value;
         if(dialog.open) dialog.close();
         $('rpContenido').replaceChildren(); $('rpError').hidden = true;
         $('rpContenido').setAttribute('aria-busy', String(Boolean(id)));
-        for (const [key,page,param] of [['rpFicha','fichaProyecto','id'],['rpSeguimiento','seguimientoFifonafe','id_proyecto']]) {
-            $(key).hidden = !id; if(id) $(key).href = `/pages/${page}.html?${param}=${encodeURIComponent(id)}`;
+        $('rpFicha').hidden = $('rpSeguimiento').hidden = !id;
+        if(id) {
+            $('rpFicha').href = `/pages/fichaProyecto.html?id=${encodeURIComponent(id)}`;
+            $('rpSeguimiento').href = enlaceSeguimiento(id);
         }
         $('rpEstado').textContent = id ? 'Consultando el resumen del proyecto…' : 'Selecciona un proyecto para ver su resumen.';
         if(!id) return;

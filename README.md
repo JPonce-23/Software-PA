@@ -3,103 +3,99 @@
 Sistema para organizar el desarrollo y las pruebas del proyecto de liberación
 de derechos de vía.
 
-## Arquitectura
+Para instalar la candidata validada ec379a6, usa la
+[guía de suministro offline](deploy/ssalfer-candidata/README.md). Ahí se indican
+los archivos Compose para integración local, QA y producción. Los pasos de
+este README describen el flujo de desarrollo desde el código fuente.
 
-El Compose base define tres servicios: `db`, `backend` y `pgadmin`.
-El frontend oficial es `frontend-ssalfer/`: HTML/CSS/JavaScript estático servido
-por Nginx. El cuarto servicio, `frontend_ssalfer`, se incorpora únicamente al
-seleccionar explícitamente el overlay `docker-compose.ssalfer.yml` de la raíz:
+## Arranque local
 
-| Servicio | Función | Puerto local predeterminado |
-| --- | --- | --- |
-| `frontend_ssalfer` (overlay) | SSALFER estático en Nginx, proxy `/api/` | `5174` |
-| `backend` | API FastAPI y SQLAlchemy | `8000` |
-| `db` | PostgreSQL 15 con PostGIS 3.3 | `5433` |
-| `pgadmin` | Administración web de PostgreSQL | `5050` |
+Necesitas Git, Docker para contenedores Linux amd64, Docker Compose 2.24.4 o
+posterior, y acceso a Internet para descargar las imágenes y construir la API.
+En Windows usa Docker Desktop con integración WSL2 y clona dentro del sistema de
+archivos Linux, por ejemplo en ~/proyectos. En Ubuntu también puedes usar
+Docker Engine con Compose y Buildx.
 
-Los servicios se comunican por sus nombres DNS de Compose (`db`, `backend`).
-`localhost` se usa únicamente desde la computadora anfitriona.
+- [Docker Desktop y WSL2](https://docs.docker.com/desktop/features/wsl/)
+- [Docker Engine en Ubuntu](https://docs.docker.com/engine/install/ubuntu/)
 
-## Requisitos
-
-Se necesita Docker con el plugin oficial de Compose. Comprueba la instalación:
+Desde la raíz del clon, en una instalación nueva:
 
 ```bash
 docker version
 docker compose version
+cp -n .env.example .env
 ```
 
-En Windows existen dos alternativas válidas. La elección queda a consideración
-de quien instala el entorno:
-
-1. **Docker Desktop con backend WSL2.** Es la opción con interfaz gráfica y
-   administración integrada. Debe habilitarse la integración con la
-   distribución WSL que contiene el repositorio.
-2. **Docker Engine instalado directamente dentro de WSL2, sin Docker
-   Desktop.** Ofrece un flujo muy parecido a Linux nativo y menor integración
-   gráfica. Requiere habilitar `systemd` en WSL2 e instalar Engine, Buildx y el
-   plugin Compose desde el repositorio oficial de Docker.
-
-No es necesario instalar ambas opciones. Si se usa Docker Engine dentro de
-WSL2, todos los comandos Docker deben ejecutarse en la terminal de esa
-distribución. Consulta las guías oficiales:
-
-- [Docker Desktop para Windows](https://docs.docker.com/desktop/setup/install/windows-install/)
-- [Docker Engine para Ubuntu](https://docs.docker.com/engine/install/ubuntu/)
-- [Docker Engine después de la instalación](https://docs.docker.com/engine/install/linux-postinstall/)
-
-En Linux nativo se recomienda Docker Engine. No se recomienda ejecutar Docker
-permanentemente como `root`; agrega el usuario al grupo `docker` siguiendo la
-guía oficial.
-
-### Ubicación recomendada en WSL2
-
-Clona el repositorio dentro del sistema de archivos Linux:
+En `.env`, conserva `COMPOSE_FILE=compose.yaml`, configura
+`POSTGRES_ADMIN_PASSWORD` y `DB_RUNTIME_PASSWORD` con valores distintos y
+genera un tercer valor para `SECRET_KEY`. Ejecuta `openssl rand -hex 32` una
+vez por valor. Completa `ADMIN_EMAIL`, `ADMIN_NOMBRE` y
+`ADMIN_APELLIDO_PATERNO` para el acceso web. Pon entre comillas los nombres con
+espacios. Mantén `.env` fuera de Git.
 
 ```bash
-mkdir -p ~/proyectos
-cd ~/proyectos
-git clone <URL_DEL_REPOSITORIO>
-cd Software-PA
+docker compose config --quiet
+docker compose up --build -d --wait
 ```
 
-Una ruta bajo `/home` ofrece mejor rendimiento para bind mounts, hot reload e
-`inotify` que `/mnt/c`. Desde VS Code para Windows, instala la extensión WSL y
-abre el proyecto desde Ubuntu con `code .`.
+Compose construye la DB local sobre PostgreSQL 15/PostGIS 3.7 fijado por digest.
+La imagen usa `su-exec` de Alpine para el cambio de usuario del entrypoint.
+El primer arranque de un volumen vacío aplica todas las migraciones. El primer build de la API puede
+tardar mientras compila GDAL. pgAdmin es opcional. Para levantarlo, configura
+`PGADMIN_DEFAULT_EMAIL` y `PGADMIN_DEFAULT_PASSWORD` y ejecuta
+`docker compose --profile admin-tools up -d pgadmin`.
 
-## Configuración
+| Servicio | Acceso local |
+| --- | --- |
+| SSALFER | `http://localhost:5174/Index.html` |
+| API | `http://localhost:8000/health` |
+| PostgreSQL | `127.0.0.1:5433`, base `db_pruebas_alfredo`, usuario `pa_app`, contraseña `POSTGRES_ADMIN_PASSWORD` |
+| pgAdmin opcional | `http://localhost:5050` |
 
-Solo para una instalación local nueva y aislada, desde la raíz del repositorio
-y sin sobrescribir un archivo de entorno existente:
+Para consultar desde pgAdmin usa el host `db` y el puerto `5432`. También
+puedes usar DBeaver desde el equipo anfitrión o abrir `psql` en Docker:
 
 ```bash
-cp .env.example .env
+docker compose exec db psql -U pa_app -d db_pruebas_alfredo
 ```
 
-Edita `.env` y reemplaza todos los valores que comienzan con `change_me`.
-Genera `SECRET_KEY`, por ejemplo, con:
+En `psql` usa `\dt public.*` y consulta `public.schema_migrations`.
+Si el arranque falla, ejecuta `docker compose ps` y
+`docker compose logs --tail=100 db backend`.
 
-```bash
-openssl rand -hex 32
-```
+Para recargar el backend durante el desarrollo, añade explícitamente
+`-f compose.yaml -f docker-compose.override.yml` a los comandos Compose.
+El override monta el código y un directorio local para uploads.
 
-El archivo `.env` contiene secretos, está ignorado por Git y no debe
-confirmarse. Comprueba antes de iniciar:
+### Cuentas de PostgreSQL locales
 
-```bash
-docker compose --env-file .env -f docker-compose.yml -f docker-compose.override.yml -f docker-compose.ssalfer.yml config --quiet
-```
+- **Administración.** `pa_app` es el propietario y superusuario de la instancia
+  local. Úsalo para preparar el esquema, aplicar migraciones y administrar la
+  base.
+- **Aplicación.** `pa_runtime` usa su propia contraseña y recibe permisos de
+  aplicación a través de `software_pa_app`, un rol sin inicio de sesión.
+- **Consulta.** El arranque provisiona los roles de administración y de
+  aplicación. Si alguien necesita acceso de solo lectura a esa instancia,
+  crea un usuario personal con `CONNECT`, `USAGE` y `SELECT` sobre los
+  objetos autorizados. Verifica sus permisos efectivos y usa TCP con SCRAM.
+  El acceso al contenedor por Docker permite administrar la instancia mediante
+  el socket local y debe reservarse a sus administradores.
 
-Compose detendrá la validación si falta una variable obligatoria.
-El backend también rechazará `SECRET_KEY` que sigan siendo placeholders o sean
-demasiado cortas.
+El proyecto `ssalfer-dev` usa volúmenes propios de base y documentos. Para
+recuperar un entorno PA5, conserva sus archivos Compose explícitos y su
+nombre de proyecto original. Antes de trasladar datos al nuevo entorno,
+respalda la base y los documentos. Restaura lógicamente con los roles y
+extensiones requeridos y comprueba la restauración antes de retirar los
+volúmenes anteriores. Montar directamente el directorio de datos de PA5 en
+Alpine puede cambiar el comportamiento de las collations y los índices.
 
-Configura por separado `POSTGRES_ADMIN_USER`/`POSTGRES_ADMIN_PASSWORD` para
-bootstrap y migraciones, y `DB_RUNTIME_USER`/`DB_RUNTIME_PASSWORD` para
-FastAPI. El backend no recibe las credenciales owner. En un volumen existente,
-recrear el contenedor sólo actualiza su entorno: no vuelve a ejecutar
-`docker-entrypoint-initdb.d`. El Baseline V1 y la provisión posterior se
-documentan en [docs/MIGRACIONES.md](docs/MIGRACIONES.md).
+**Alcance de la validación.** Se verificó la actualización de esquema
+`034` a `035` con datos sintéticos. Queda pendiente ensayar una
+restauración lógica desde PA5 Debian a este entorno Alpine. Antes de adoptar
+una base PA5 existente, verifica en una copia independiente los roles,
+extensiones y collations, y el acceso a los documentos restaurados.
+
 
 ### Bootstrap del primer administrador
 
@@ -139,7 +135,10 @@ minúscula, número y símbolo. Para automatizaciones controladas puede pasarse
 archivos compartidos, historial de shell, logs ni capturas. El script rechaza
 placeholders y no contiene una contraseña predeterminada.
 
-## Desarrollo y QA aislado
+## QA aislado con la línea histórica PA5
+
+Este procedimiento conserva el suministro PA5 para reproducir esa línea de QA.
+Para desarrollo habitual, usa el [arranque local](#arranque-local).
 
 Estos ejemplos de construcción, arranque y comprobación son exclusivamente para
 un daemon/VM desechable previamente autorizado, con DB, uploads, red, puertos y
@@ -215,7 +214,7 @@ Los puertos versionados se publican en `127.0.0.1`; cualquier cambio de puerto
 QA requiere revisar también el origen exacto. El Nginx oficial reenvía `/api/`
 a FastAPI; Live Server sin ese proxy no reproduce esta instalación.
 
-## Selección sin bind mounts
+## Perfil histórico de despliegue
 
 La selección explícita, en orden, es `docker-compose.yml`,
 `docker-compose.ssalfer.yml` y `docker-compose.prod.yml`. Incluye SSALFER y un
@@ -245,23 +244,19 @@ contraseñas no forman parte del SQL.
 La secuencia exacta, las comprobaciones para bases existentes y los comandos de
 respaldo están documentados en [docs/MIGRACIONES.md](docs/MIGRACIONES.md).
 
-Resumen para una instalación nueva:
+En desarrollo, después del arranque local y de crear el administrador,
+puedes cargar el catálogo territorial. El fixture requiere un administrador
+activo para su auditoría.
 
 ```bash
-docker compose up -d --build db
-set -a; source .env; set +a
-# Crear primero el administrador con el bootstrap owner explícito anterior.
-# El fixture territorial requiere un administrador activo para su auditoría.
-# Cargar el catálogo territorial reproducible.
 docker compose exec -T db sh -lc \
   'psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f -' \
   < backend/db/fixtures/001_catalogo_territorial_inegi.sql
-backend/scripts/utils/set_runtime_credentials.sh
-docker compose up -d backend
-# El backend productivo no publica un puerto local.
-docker compose -f docker-compose.yml -f docker-compose.ssalfer.yml -f docker-compose.prod.yml \
-  exec -T backend python -c "import urllib.request; print(urllib.request.urlopen('http://localhost:8000/health').read().decode())"
 ```
+
+En un volumen existente, el contenedor conserva las contraseñas y el esquema.
+Para aplicar migraciones pendientes, usa el runner y el procedimiento de
+respaldo de [MIGRACIONES.md](docs/MIGRACIONES.md).
 
 `schema_migrations` registra `001`, el nombre `baseline_v1` y el SHA-256
 del archivo. Las migraciones nuevas comienzan en `002`; el runner rechaza una
