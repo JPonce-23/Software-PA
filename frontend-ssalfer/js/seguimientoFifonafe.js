@@ -92,16 +92,24 @@ document.addEventListener("DOMContentLoaded", async () => {
         try {const versions=await window.DocumentosAPI.listarVersiones(Number(btn.dataset.documento));const latest=[...versions].sort((a,b)=>b.numero_version-a.numero_version)[0];if(!latest)throw new Error("El documento está registrado, pero aún no tiene un archivo cargado.");await window.SSALFER_GESTION.descargar(`/documentos/versiones/${latest.id_documento_version}/descarga`,latest.nombre_original);if(mensaje?.isConnected)mensaje.textContent="Descarga preparada.";}
         catch(err){if(mensaje?.isConnected)mensaje.textContent=err.mensaje||err.message;}finally{btn.disabled=false;}
     });
-    $("sfProyecto").onchange=()=>{
-        skip=0;
-        if(dialogo.open)dialogo.close();
-        const url=new URL(location.href), id=$("sfProyecto").value;
-        if(id)url.searchParams.set("id_proyecto",id);
-        else url.searchParams.delete("id_proyecto");
-        history.replaceState(null,"",url);
+    function cambiarFiltros() {
+        skip = 0;
+        if (dialogo.open) dialogo.close();
+        const url = new URL(location.href);
+        const filtros = [
+            ["id_proyecto", $("sfProyecto").value],
+            ["ambito", $("sfAmbito").value],
+        ];
+        for (const [parametro, valor] of filtros) {
+            if (valor) url.searchParams.set(parametro, valor);
+            else url.searchParams.delete(parametro);
+        }
+        history.replaceState(null, "", url);
         return cargar();
-    };
-    $("sfAmbito").onchange=()=>{skip=0;cargar();};$("sfActualizar").onclick=()=>cargar();
+    }
+    $("sfProyecto").onchange = cambiarFiltros;
+    $("sfAmbito").onchange = cambiarFiltros;
+    $("sfActualizar").onclick=()=>cargar();
     $("sfAnterior").onclick=()=>{skip=Math.max(0,skip-50);cargar();};$("sfSiguiente").onclick=()=>{skip+=50;cargar();};
     $("sfRegistrar").onclick=async()=>{
         const id=$("sfProyecto").value,actual=revision;abrir("Registrar COP o vincular seguimiento","<p>Consultando núcleos…</p>");
