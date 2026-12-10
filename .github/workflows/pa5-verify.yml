@@ -27,6 +27,8 @@ jobs:
   pa5-contracts:
     name: PA5 offline supply contracts
     runs-on: ubuntu-24.04
+    outputs:
+      frontend_only: ${{ steps.scope.outputs.frontend_only }}
     timeout-minutes: 10
     permissions:
       contents: read
@@ -34,10 +36,22 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+          fetch-depth: 2
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: '3.11.17'
           pip-version: '26.3'
+      - name: Classify the PR for native PA5
+        id: scope
+        if: github.event_name == 'pull_request'
+        shell: bash
+        env:
+          PA5_PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PA5_PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if python3 -B deploy/ci/pa5_pr_scope.py "$PA5_PR_BASE" "$PA5_PR_HEAD"; then
+            printf 'frontend_only=true\n' >> "$GITHUB_OUTPUT"
+          fi
       - name: Install existing pinned static-test tools
         run: |
           python -m pip install --only-binary=:all: -r tests/ci/requirements.txt
@@ -55,7 +69,8 @@ jobs:
       github.repository == 'JPonce-23/Software-PA' &&
       ((github.event_name == 'pull_request' &&
         github.event.pull_request.head.repo.full_name == github.repository &&
-        !github.event.pull_request.draft) ||
+        !github.event.pull_request.draft &&
+        needs.pa5-contracts.outputs.frontend_only != 'true') ||
        (github.event_name == 'workflow_dispatch' &&
         (github.ref == 'refs/heads/dev' ||
          github.ref == 'refs/heads/security/integracion-pa5-final-20261118')))

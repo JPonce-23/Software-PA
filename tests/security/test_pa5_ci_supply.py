@@ -17,6 +17,8 @@ ROOT = Path(__file__).resolve().parents[2]
 CI = ROOT / 'deploy/ci'
 spec = importlib.util.spec_from_file_location('pa5_supply', CI/'pa5_supply.py')
 supply = importlib.util.module_from_spec(spec);spec.loader.exec_module(supply)
+scope_spec = importlib.util.spec_from_file_location('pa5_pr_scope', CI/'pa5_pr_scope.py')
+scope = importlib.util.module_from_spec(scope_spec);scope_spec.loader.exec_module(scope)
 
 
 class Pa5SupplyTests(unittest.TestCase):
@@ -327,3 +329,79 @@ sys.exit(7)
 
 
 if __name__=='__main__':unittest.main()
+
+
+class Pa5ScopeTests(unittest.TestCase):
+    @staticmethod
+    def diff(*paths, mode=b"100644"):
+        return b"".join(b":100644 " + mode + b" abc1234 def5678 M\0" + path + b"\0" for path in paths)
+
+    def test_frontend_and_related_inventory_can_skip_native_job(self):
+        self.assertTrue(scope.frontend_only(self.diff(
+            b'frontend-ssalfer/pages/seguimientoFifonafe.html',
+            b'frontend-ssalfer/js/seguimientoFifonafe.js',
+            b'tests/frontend-ssalfer/project-overview-sources.cjs',
+            scope.INVENTORY,
+        )))
+        self.assertTrue(scope.frontend_only(self.diff(b'frontend-ssalfer/styles/seguimientoFifonafe.css')))
+        self.assertFalse(scope.frontend_only(self.diff(scope.INVENTORY, b'frontend-ssalfer/js/dashboard.js')))
+
+    def test_supply_and_unknown_paths_keep_native_job_even_in_mixed_pr(self):
+        for path in (
+            b'.github/workflows/pa5-verify.yml', b'deploy/ci/pa5_pr_scope.py',
+            b'backend/native/postgis/PA5-PROCEDENCIA.json', b'backend/requirements.txt',
+            b'compose.yaml', b'deploy/ci/compose.ghcr.yml', b'frontend-ssalfer/deploy/Dockerfile',
+            b'frontend-ssalfer/js/vendor/a.js', b'frontend-ssalfer/js/env.js',
+            b'tests/security/test_pa5_ci_supply.py', b'tests/frontend-ssalfer/exceljs-bundle-security.cjs',
+            b'frontend-ssalfer/pages/unknown\nfile.html',
+        ):
+            with self.subTest(path=path):
+                self.assertFalse(scope.frontend_only(self.diff(b'frontend-ssalfer/js/dashboard.js', path)))
+        self.assertFalse(scope.frontend_only(self.diff(b'frontend-ssalfer/js/dashboard.js', mode=b'120000')))
+        self.assertFalse(scope.frontend_only(b''))
+        self.assertFalse(scope.frontend_only(self.diff(b'frontend-ssalfer/js/dashboard.js')[:-1]))
+
+    def test_scope_step_requires_matching_merge_parents_and_a_complete_diff(self):
+        workflow = yaml.load((ROOT/'.github/workflows/pa5-verify.yml').read_text(), Loader=yaml.BaseLoader)
+        offline = workflow['jobs']['pa5-contracts']
+        step = next(step for step in offline['steps'] if step.get('id') == 'scope')
+        self.assertEqual(offline['steps'][0]['with']['fetch-depth'], '2')
+        self.assertEqual(step['if'], "github.event_name == 'pull_request'")
+        self.assertEqual(offline['outputs']['frontend_only'], '${{ steps.scope.outputs.frontend_only }}')
+        condition = workflow['jobs']['pa5-supply']['if']
+        self.assertIn("needs.pa5-contracts.outputs.frontend_only != 'true'", condition.split('||', 1)[0])
+        self.assertIn("github.event_name == 'workflow_dispatch'", condition.split('||', 1)[1])
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+
+            def git(*args):
+                return subprocess.check_output(
+                    ['git', '-c', 'user.name=PA5 Test', '-c', 'user.email=pa5@example.invalid', *args],
+                    cwd=root,
+                ).decode().strip()
+
+            git('init', '-q', '-b', 'base')
+            (root/'readme').write_text('base')
+            git('add', 'readme')
+            git('commit', '-qm', 'base')
+            base = git('rev-parse', 'HEAD')
+            git('switch', '-qc', 'head')
+            frontend = root/'frontend-ssalfer/pages'
+            frontend.mkdir(parents=True)
+            (frontend/'example.html').write_text('<p>example</p>')
+            git('add', 'frontend-ssalfer')
+            git('commit', '-qm', 'frontend')
+            head = git('rev-parse', 'HEAD')
+            git('switch', '-q', 'base')
+            git('merge', '-q', '--no-ff', '-m', 'PR merge', head)
+
+            (root/'deploy/ci').mkdir(parents=True)
+            (root/'deploy/ci/pa5_pr_scope.py').write_bytes((CI/'pa5_pr_scope.py').read_bytes())
+            output = root/'scope-output'
+            for expected_head, expects_skip in ((head, True), (base, False)):
+                with self.subTest(expected_head=expected_head):
+                    output.write_text('')
+                    env = dict(os.environ, PA5_PR_BASE=base, PA5_PR_HEAD=expected_head, GITHUB_OUTPUT=str(output))
+                    subprocess.run(['bash', '-e', '-o', 'pipefail', '-c', step['run']], cwd=root, env=env, check=True)
+                    self.assertEqual(output.read_text(), 'frontend_only=true\n' if expects_skip else '')
