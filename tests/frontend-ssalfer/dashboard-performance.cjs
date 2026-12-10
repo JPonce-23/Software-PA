@@ -44,7 +44,7 @@ function summary(data,project) {
         convenios:rows.map(({id_convenio,ambito,tipo_convenio,consecutivo,fecha_firma})=>({id_convenio,ambito,tipo_convenio,consecutivo,fecha_firma}))};
 }
 
-async function load({reference=false,data=dataset(),fail=()=>false,delays={},exportExcel=true,allowExportError=false,freezeAgreements=false,pageAuthorization,afterDOMContentLoaded}={}) {
+async function load({reference=false,data=dataset(),fail=()=>false,delays={},exportExcel=true,allowExportError=false,freezeAgreements=false,pageAuthorization,afterDOMContentLoaded,appPrefix='',pagePath='/dashboard.html'}={}) {
     const calls=[],errors=[],listeners=new Map(),nodes=new Map();let blob,lastWorkbook;
     class Element {
         constructor(tag='div'){this.tagName=tag;this.children=[];this.innerHTML='';this.attributes={};this.style={};
@@ -61,7 +61,7 @@ async function load({reference=false,data=dataset(),fail=()=>false,delays={},exp
         click(){}
     }
     for(const id of ['proyectosLista','listaProyectosDashboard','dashboardMensajeError','btnExportarDashboardCsv','btnExportarDashboardExcel'])nodes.set(id,new Element());
-    const document={body:new Element('body'),getElementById:id=>nodes.get(id)||null,createElement:tag=>new Element(tag),
+    const document={currentScript:{src:`http://fixture.invalid${appPrefix}/js/dashboard.js`},body:new Element('body'),getElementById:id=>nodes.get(id)||null,createElement:tag=>new Element(tag),
         querySelector:()=>null,querySelectorAll:()=>[],dispatchEvent(){},addEventListener(name,fn){
             if(!listeners.has(name))listeners.set(name,[]);listeners.get(name).push(fn);
         }};
@@ -106,7 +106,7 @@ async function load({reference=false,data=dataset(),fail=()=>false,delays={},exp
     }
     class URLDouble extends URL {}
     URLDouble.createObjectURL=value=>{blob=value;return 'blob:fixture'};URLDouble.revokeObjectURL=()=>{};
-    const window={addEventListener(){},document,location:{pathname:'/dashboard.html',search:'',origin:'http://fixture.invalid'},
+    const window={addEventListener(){},document,location:{pathname:`${appPrefix}${pagePath}`,search:'',origin:'http://fixture.invalid'},
         innerWidth:1200,ClienteAPI:{get,API_BASE_URL:'/api',mostrarErrorAPI(error){errors.push(error)},ErrorAPI:class extends Error{}},
         SSALFER_UI:{cargando:{iniciar:()=>()=>{}},toast(){}},
         html2canvas:async()=>({width:800,height:200,toDataURL:()=> 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6P5QAAAAASUVORK5CYII='}),
@@ -132,9 +132,7 @@ async function load({reference=false,data=dataset(),fail=()=>false,delays={},exp
     const cardMarkup=nodes.get('listaProyectosDashboard').children.map(card=>card.innerHTML);
     const cardLinks=cardMarkup.map(html=>html.match(/href="([^"]*fichaProyecto\.html\?id=[^"]+)"/)?.[1]);
     const sidebarLinks=nodes.get('proyectosLista').children.map(link=>link.href);
-    // Compare KPI markup with the historical version after resolving links at the root.
-    const cards=cardMarkup.map(html=>html.replace('Resumen general','Vista rápida')
-        .replace(/href="(pages\/fichaProyecto\.html\?id=[^"]+)"/g,'href="/$1"'));
+    const cards=cardMarkup.map(html=>html.replace('Resumen general','Vista rápida'));
     let sheets=null;
     if(exportExcel&&ready){
         await button().onclick();
@@ -149,15 +147,16 @@ async function load({reference=false,data=dataset(),fail=()=>false,delays={},exp
         exportError:errors.at(-1)?.message||null};
 }
 
-test('project links resolve from the dashboard at the root and under /Trenes/', {skip:baselineOnly}, async()=>{
-    const {cardLinks,sidebarLinks}=await load({data:dataset('admin',[1,1,1]),exportExcel:false});
-    for(const prefix of ['','/Trenes']){
-        const dashboardUrl=`https://pa.gob.mx${prefix}/dashboard.html`;
-        const expected=[1,2,3].map(id=>`${prefix}/pages/fichaProyecto.html?id=${id}`);
-        for(const links of [cardLinks,sidebarLinks]){
-            const destinations=links.map(link=>new URL(link,dashboardUrl));
-            assert.deepEqual(destinations.map(url=>url.pathname+url.search).sort(),expected);
-        }
+test('project links keep the app prefix on the dashboard and within a project', {skip:baselineOnly}, async()=>{
+    const data=dataset('admin',[1,1,1]);
+    for(const appPrefix of ['','/Trenes']){
+        const expected=[1,2,3].map(id=>`${appPrefix}/pages/fichaProyecto.html?id=${id}`);
+        const dashboard=await load({data,appPrefix,exportExcel:false});
+        assert.deepEqual(dashboard.cardLinks.sort(),expected);
+        assert.deepEqual(dashboard.sidebarLinks.sort(),expected);
+
+        const project=await load({data,appPrefix,pagePath:'/pages/fichaProyecto.html',exportExcel:false});
+        assert.deepEqual(project.sidebarLinks.sort(),expected);
     }
 });
 

@@ -1,9 +1,13 @@
+const srcDashboard = document.currentScript?.src;
+
 document.addEventListener("DOMContentLoaded", async () => {
 
     "use strict";
 
     // La barrera autoriza la página antes de inicializar componentes compartidos.
     if (window.SSALFER_SESION_LISTA && !(await window.SSALFER_SESION_LISTA)) return;
+
+    const rutaBaseDashboard = srcDashboard ? new URL("../", srcDashboard).pathname : "/";
 
     // Shared only by the two initial consumers of this document. No persistent cache.
     let proyectosDocumento;
@@ -17,7 +21,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     ====================================================== */
 
     function urlFichaProyecto(idProyecto) {
-        return `pages/fichaProyecto.html?id=${encodeURIComponent(idProyecto)}`;
+        return `${rutaBaseDashboard}pages/fichaProyecto.html?id=${encodeURIComponent(idProyecto)}`;
     }
 
 
