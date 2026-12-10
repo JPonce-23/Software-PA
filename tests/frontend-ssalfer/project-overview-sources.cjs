@@ -66,8 +66,8 @@ test('summary cards preserve source destinations and individual/collective FIFON
     const h=await load(),cards=h.node('rpContenido').cards;
     assert.equal(cards.length,12);
     assert.equal(cards[0].children[0].href,'/pages/fichaProyecto.html?id=1#nucleosAgrarios');
-    assert.equal(cards[8].children[0].href,'/pages/seguimientoFifonafe.html?id_proyecto=1&ambito=individual');
-    assert.equal(cards[9].children[0].href,'/pages/seguimientoFifonafe.html?id_proyecto=1&ambito=colectivo');
+    assert.equal(cards[8].children[0].href,'/pages/seguimientoFifonafe.html?id_proyecto=1&origen=resumen&ambito=individual');
+    assert.equal(cards[9].children[0].href,'/pages/seguimientoFifonafe.html?id_proyecto=1&origen=resumen&ambito=colectivo');
     assert.equal(cards[1].children[0].type,'button');
 });
 
@@ -141,4 +141,58 @@ test('FIFONAFE initializes only recognized scope filters from summary links',asy
         const params=new URL('https://qa.invalid'+h.calls[0]).searchParams;
         assert.equal(params.get('ambito'),ambito==='unknown'?null:ambito);
     }
+});
+
+test('summary links return from a synthetic FIFONAFE case to the selected project summary',async()=>{
+    const summary=await load();
+    const links=[
+        [summary.node('rpSeguimiento').href,null],
+        [summary.node('rpContenido').cards[8].children[0].href,'individual'],
+        [summary.node('rpContenido').cards[9].children[0].href,'colectivo']
+    ];
+    for(const [href,scope] of links) {
+        const params=new URL(href,'https://qa.invalid').searchParams;
+        assert.equal(params.get('id_proyecto'),'1');
+        assert.equal(params.get('ambito'),scope);
+        assert.equal(params.get('origen'),'resumen');
+    }
+    const trackingUrl=new URL(links[1][0],'https://qa.invalid');
+    const tracking=await load('seguimientoFifonafe.js',{search:trackingUrl.search,get:async()=>({
+        items:[{
+            id_convenio:37,id_proyecto_nucleo:19,ambito:'individual',nombre_nucleo:'Núcleo de prueba',
+            consecutivo:1,etiquetas:[],tramites:[{
+                id_tramite_fifonafe:12,id_proyecto_nucleo:19,referencia_expediente:'EXP-12',
+                estatus:'en_proceso',eventos:[{
+                    codigo:'oficio_fifonafe_dgaopr',nombre:'Oficio inicial',numero_oficio:'OF-12',id_documento:83
+                }]
+            }]
+        }],total:1,individuales:1,colectivos:0,hay_mas:false
+    })});
+    tracking.node('sfListado').onclick({target:{closest:()=>({dataset:{cop:'37'}})}});
+    const detail=tracking.node('sfDetalleContenido').innerHTML;
+    assert.match(detail,/EXP-12/);
+    assert.match(detail,/OF-12/);
+    assert.match(detail,/data-documento="83"/);
+    assert.equal(tracking.node('btnVolver').textContent,'Volver al resumen');
+    const returnUrl=new URL(tracking.node('btnVolver').href,'https://qa.invalid');
+    assert.equal(returnUrl.pathname,'/pages/resumenProyecto.html');
+    const returned=await load('resumenProyecto.js',{search:returnUrl.search});
+    assert.equal(returned.node('rpProyecto').value,'1');
+    tracking.node('sfProyecto').value='2';
+    await tracking.node('sfProyecto').onchange();
+    assert.equal(tracking.node('btnVolver').href,'/pages/resumenProyecto.html?id_proyecto=2');
+});
+
+test('FIFONAFE without a summary origin returns to the chosen project or dashboard',async()=>{
+    const get=async()=>({items:[],total:0,individuales:0,colectivos:0,hay_mas:false});
+    const tracking=await load('seguimientoFifonafe.js',{search:'?id_proyecto=1&origen=https%3A%2F%2Fexample.invalid',get});
+    assert.equal(tracking.node('btnVolver').href,'/pages/fichaProyecto.html?id=1');
+    assert.equal(tracking.node('btnVolver').textContent,'Volver al proyecto');
+    tracking.node('sfProyecto').value='2';
+    await tracking.node('sfProyecto').onchange();
+    assert.equal(tracking.node('btnVolver').href,'/pages/fichaProyecto.html?id=2');
+    tracking.node('sfProyecto').value='';
+    await tracking.node('sfProyecto').onchange();
+    assert.equal(tracking.node('btnVolver').href,'/dashboard.html');
+    assert.equal(tracking.node('btnVolver').textContent,'Volver al tablero');
 });

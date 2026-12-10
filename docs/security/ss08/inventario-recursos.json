@@ -1897,7 +1897,7 @@
     },
     {
       "path": "pages/seguimientoFifonafe.html",
-      "sha256": "e7732250e176e877d98f13c2551c8f363d578643389a1ef04bc8e31cada6d481",
+      "sha256": "68e2a5098059f1cbe9c7aa7c64dbd2c0cd68e1627eb8c4351cbd5ac009898c8d",
       "scripts": [
         "/js/utils/permisos.js",
         "/js/utils/proteccion.js",

@@ -37,16 +37,22 @@ document.addEventListener('DOMContentLoaded', async () => {
             <div class="rp-pagos"><h3>Pagos registrados por afectación</h3><strong>${d.pagos_registros === 0 ? 'Sin pagos registrados' : money(d.pagos_total)}</strong><p>${number(d.pagos_registros)} pagos registrados. No se restan de los montos de COP: pertenecen a afectaciones y no existe una relación directa de cada pago con un COP.</p></div></section>
             <details class="rp-metodo"><summary>Qué información incluye este resumen</summary><p>Registros activos de los núcleos vinculados al proyecto. Actividades realizadas: tienen fecha de realización. Asambleas celebradas: tienen convocatoria activa con fecha de realización y resultado «Celebrada»; cada asamblea se cuenta una sola vez. Los porcentajes reflejan el avance sobre lo registrado, no sobre una meta institucional. «Sin dato» indica información no disponible; un cero indica que la consulta no encontró registros.</p></details>`;
     }
+    function enlaceSeguimiento(id, ambito) {
+        const params = new URLSearchParams({id_proyecto: id, origen: 'resumen'});
+        if(ambito) params.set('ambito', ambito);
+        return `/pages/seguimientoFifonafe.html?${params}`;
+    }
     function enlazarTarjetas() {
-        const id = encodeURIComponent($('rpProyecto').value);
+        const proyecto = $('rpProyecto').value;
+        const id = encodeURIComponent(proyecto);
         const cards = [...$('rpContenido').querySelectorAll('article')];
         const targets = [
             [`/pages/fichaProyecto.html?id=${id}#nucleosAgrarios`],
             [null,'parcelas'], [null,'afectaciones'],
             [`/pages/reportesColectivos.html?id_proyecto=${id}`],
             [null,'convocatorias'], [null,'sensibilizacion'], [null,'caminamiento'], [null,'asambleas'],
-            [`/pages/seguimientoFifonafe.html?id_proyecto=${id}&ambito=individual`],
-            [`/pages/seguimientoFifonafe.html?id_proyecto=${id}&ambito=colectivo`],
+            [enlaceSeguimiento(proyecto, 'individual')],
+            [enlaceSeguimiento(proyecto, 'colectivo')],
             [`/pages/reportesConvenios.html?id_proyecto=${id}`],
             [`/pages/reportesConvenios.html?id_proyecto=${id}`]
         ];
@@ -92,8 +98,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         if(dialog.open) dialog.close();
         $('rpContenido').replaceChildren(); $('rpError').hidden = true;
         $('rpContenido').setAttribute('aria-busy', String(Boolean(id)));
-        for (const [key,page,param] of [['rpFicha','fichaProyecto','id'],['rpSeguimiento','seguimientoFifonafe','id_proyecto']]) {
-            $(key).hidden = !id; if(id) $(key).href = `/pages/${page}.html?${param}=${encodeURIComponent(id)}`;
+        $('rpFicha').hidden = $('rpSeguimiento').hidden = !id;
+        if(id) {
+            $('rpFicha').href = `/pages/fichaProyecto.html?id=${encodeURIComponent(id)}`;
+            $('rpSeguimiento').href = enlaceSeguimiento(id);
         }
         $('rpEstado').textContent = id ? 'Consultando el resumen del proyecto…' : 'Selecciona un proyecto para ver su resumen.';
         if(!id) return;
