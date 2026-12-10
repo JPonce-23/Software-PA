@@ -129,7 +129,12 @@ async function load({reference=false,data=dataset(),fail=()=>false,delays={},exp
     const button=()=>nodes.get('btnExportarDashboardExcel');
     for(let i=0;i<2000&&(!button()||button().disabled)&&!(nodes.get('listaProyectosDashboard').children.length===data.projects.length&&nodes.get('listaProyectosDashboard').children.every(e=>!e.attributes['aria-busy']));i++)await new Promise(resolve=>setTimeout(resolve,1));
     const ready=button()&&!button().disabled;
-    const cards=nodes.get('listaProyectosDashboard').children.map(e=>e.innerHTML.replace('Resumen general','Vista rápida')); // Intentional label change; compare all KPI values unchanged.
+    const cardMarkup=nodes.get('listaProyectosDashboard').children.map(card=>card.innerHTML);
+    const cardLinks=cardMarkup.map(html=>html.match(/href="([^"]*fichaProyecto\.html\?id=[^"]+)"/)?.[1]);
+    const sidebarLinks=nodes.get('proyectosLista').children.map(link=>link.href);
+    // Compare KPI markup with the historical version after resolving links at the root.
+    const cards=cardMarkup.map(html=>html.replace('Resumen general','Vista rápida')
+        .replace(/href="(pages\/fichaProyecto\.html\?id=[^"]+)"/g,'href="/$1"'));
     let sheets=null;
     if(exportExcel&&ready){
         await button().onclick();
@@ -140,9 +145,22 @@ async function load({reference=false,data=dataset(),fail=()=>false,delays={},exp
                 row?.map(cell=>cell instanceof Date?cell.toISOString():cell)).filter(row=>row?.[1]!=='Generado')}));
         }
     }
-    return {calls,cards,ready,sheets,csv:nodes.get('btnExportarDashboardCsv').href,workbookCreated:!!lastWorkbook,
+    return {calls,cards,cardLinks,sidebarLinks,ready,sheets,csv:nodes.get('btnExportarDashboardCsv').href,workbookCreated:!!lastWorkbook,
         exportError:errors.at(-1)?.message||null};
 }
+
+test('project links resolve from the dashboard at the root and under /Trenes/', {skip:baselineOnly}, async()=>{
+    const {cardLinks,sidebarLinks}=await load({data:dataset('admin',[1,1,1]),exportExcel:false});
+    for(const prefix of ['','/Trenes']){
+        const dashboardUrl=`https://pa.gob.mx${prefix}/dashboard.html`;
+        const expected=[1,2,3].map(id=>`${prefix}/pages/fichaProyecto.html?id=${id}`);
+        for(const links of [cardLinks,sidebarLinks]){
+            const destinations=links.map(link=>new URL(link,dashboardUrl));
+            assert.deepEqual(destinations.map(url=>url.pathname+url.search).sort(),expected);
+        }
+    }
+});
+
 
 test('baseline: audited-size traversal issues 174 API calls (VM, not HAR)',async()=>{
     const result=await load({reference:true});

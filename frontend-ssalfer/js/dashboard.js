@@ -16,6 +16,11 @@ document.addEventListener("DOMContentLoaded", async () => {
                         UTILIDADES
     ====================================================== */
 
+    function urlFichaProyecto(idProyecto) {
+        return `pages/fichaProyecto.html?id=${encodeURIComponent(idProyecto)}`;
+    }
+
+
     function escaparHTML(valor) {
 
         return String(valor ?? "")
@@ -774,10 +779,7 @@ configurarAccesoMapa();
                         );
 
 
-                    enlace.href =
-                        `/pages/fichaProyecto.html?id=${encodeURIComponent(
-                            proyecto.id_proyecto
-                        )}`;
+                    enlace.href = urlFichaProyecto(proyecto.id_proyecto);
 
 
                     if (
@@ -1138,9 +1140,7 @@ configurarAccesoMapa();
                 articulo.innerHTML = `
 
                     <a
-                        href="/pages/fichaProyecto.html?id=${encodeURIComponent(
-                            proyecto.id_proyecto
-                        )}"
+                        href="${urlFichaProyecto(proyecto.id_proyecto)}"
                         aria-label="Abrir ficha del proyecto ${nombreProyecto}"
                     >
 
