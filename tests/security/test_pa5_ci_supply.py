@@ -17,6 +17,8 @@ ROOT = Path(__file__).resolve().parents[2]
 CI = ROOT / 'deploy/ci'
 spec = importlib.util.spec_from_file_location('pa5_supply', CI/'pa5_supply.py')
 supply = importlib.util.module_from_spec(spec);spec.loader.exec_module(supply)
+scope_spec = importlib.util.spec_from_file_location('pa5_pr_scope', CI/'pa5_pr_scope.py')
+scope = importlib.util.module_from_spec(scope_spec);scope_spec.loader.exec_module(scope)
 
 
 class Pa5SupplyTests(unittest.TestCase):
@@ -327,3 +329,103 @@ sys.exit(7)
 
 
 if __name__=='__main__':unittest.main()
+
+
+class Pa5ScopeTests(unittest.TestCase):
+    legacy_compose = (
+        "services:\n  db:\n"
+        "    image: software-pa-libgdal36-candidate:20261117-pa5@sha256:aaaa\n"
+        "    platform: linux/amd64\n    pull_policy: never\n"
+    )
+
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        self.git('init', '-q', '-b', 'base')
+        (self.root/'docker-compose.yml').write_text(self.legacy_compose)
+        self.git('add', 'docker-compose.yml')
+        self.git('commit', '-qm', 'base')
+        self.base = self.git('rev-parse', 'HEAD')
+
+    def git(self, *args):
+        return subprocess.check_output(
+            ['git', '-c', 'user.name=PA5 Test', '-c', 'user.email=pa5@example.invalid', *args],
+            cwd=self.root,
+        ).decode().strip()
+
+    def merge(self, changes):
+        self.git('switch', '-q', '--detach', self.base)
+        for name, content in changes.items():
+            path = self.root/name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(content)
+        self.git('add', '.')
+        self.git('commit', '-qm', 'PR changes')
+        head = self.git('rev-parse', 'HEAD')
+        self.git('switch', '-q', '--detach', self.base)
+        self.git('merge', '-q', '--no-ff', '-m', 'PR merge', head)
+        return head
+
+    def run_scope(self, head):
+        workflow = yaml.load((ROOT/'.github/workflows/pa5-verify.yml').read_text(), Loader=yaml.BaseLoader)
+        step = next(step for step in workflow['jobs']['pa5-contracts']['steps'] if step.get('id') == 'scope')
+        with tempfile.TemporaryDirectory() as scratch:
+            output = Path(scratch)/'scope-output'
+            output.write_text('')
+            env = dict(os.environ, PA5_PR_BASE=self.base, PA5_PR_HEAD=head, GITHUB_OUTPUT=str(output))
+            subprocess.run(
+                ['bash', '-e', '-o', 'pipefail', '-c', step['run'].replace(
+                    'deploy/ci/pa5_pr_scope.py', '"$PA5_SCOPE_SCRIPT"')],
+                cwd=self.root, env=dict(env, PA5_SCOPE_SCRIPT=str(CI/'pa5_pr_scope.py')), check=True,
+            )
+            return output.read_text()
+
+    def test_ordinary_development_does_not_request_a_native_runner(self):
+        head = self.merge({
+            'frontend-ssalfer/pages/seguimientoFifonafe.html': '<p>example</p>',
+            'backend/app/example.py': '# application change',
+            'backend/Dockerfile': '# ordinary application build change',
+            'backend/db/migrations/036_example.sql': 'SELECT 1;',
+            'backend/tests/test_example.py': '# ordinary backend test',
+            'docs/MIGRACIONES.md': '# Ordinary migration note',
+            'backend/native/postgis/gdal36/README.md': '# Historical documentation',
+            'docs/security/ss08/inventario-recursos.json': '{}',
+            'compose.yaml': 'services:\n  db:\n    image: local-dev\n    pull_policy: build\n',
+            'docker-compose.yml': self.legacy_compose + '  backend:\n    image: application\n',
+        })
+        self.assertEqual(self.run_scope(head), 'skip_native=true\n')
+        self.assertEqual(self.run_scope(self.base), '')
+
+    def test_supply_changes_keep_native_job_even_in_mixed_pr(self):
+        for path, content in (
+            ('.github/workflows/pa5-verify.yml', '# workflow change'),
+            ('deploy/ci/pa5_pr_scope.py', '# classifier change'),
+            ('backend/native/postgis/gdal36/backport-pa5.json', '{}'),
+            ('deploy/ci/pa5-supply-catalog.json', '{}'),
+            ('deploy/ci/compose.ghcr.yml', 'services: {}'),
+            ('docs/security/ss09/native-pa5.json', '{}'),
+            ('tests/security/test_pa5_ci_supply.py', '# supply test change'),
+            ('docker-compose.yml', self.legacy_compose.replace('sha256:aaaa', 'sha256:bbbb')),
+            ('docker-compose.yml', self.legacy_compose.replace('pull_policy: never', 'pull_policy: always')),
+            ('docker-compose.yml', 'services:\n  db:\n    image: upstream-replacement\n'),
+            ('compose.yaml', 'services:\n  db:\n    image: ghcr.io/jponce-23/software-pa-native-postgis@sha256:aaaa\n'),
+        ):
+            with self.subTest(path=path, content=content):
+                head = self.merge({path: content, 'backend/app/example.py': '# application change'})
+                self.assertEqual(self.run_scope(head), '')
+
+    def test_scope_output_only_controls_pull_requests(self):
+        workflow = yaml.load((ROOT/'.github/workflows/pa5-verify.yml').read_text(), Loader=yaml.BaseLoader)
+        offline = workflow['jobs']['pa5-contracts']
+        step = next(step for step in offline['steps'] if step.get('id') == 'scope')
+        self.assertEqual(offline['steps'][0]['with']['fetch-depth'], '2')
+        self.assertNotIn('paths', workflow['on']['pull_request'])
+        self.assertNotIn('if', offline)
+        self.assertEqual(step['if'], "github.event_name == 'pull_request'")
+        self.assertEqual(offline['outputs']['skip_native'], '${{ steps.scope.outputs.skip_native }}')
+        native_condition = workflow['jobs']['pa5-supply']['if']
+        pull_request, manual = native_condition.split('||', 1)
+        self.assertIn("needs.pa5-contracts.outputs.skip_native != 'true'", pull_request)
+        self.assertIn("github.event_name == 'workflow_dispatch'", manual)
+        self.assertNotIn('skip_native', manual)
