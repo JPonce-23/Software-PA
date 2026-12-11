@@ -330,7 +330,7 @@ class StartupPolicyTests(unittest.TestCase):
         base = (ROOT / 'docker-compose.yml').read_text()
         base_command = json.loads(next(line.strip()[9:] for line in base.splitlines()
             if line.strip().startswith('command: ["uvicorn"')))
-        override = (ROOT / 'docker-compose.override.yml').read_text().split('    volumes:', 1)[0]
+        override = (ROOT / 'docker-compose.dev.yml').read_text().split('    volumes:', 1)[0]
         override_command = [line.strip()[2:] for line in override.splitlines() if line.strip().startswith('- ')]
         for command in [image_command, base_command, override_command]:
             self.assertIn('--no-proxy-headers', command)

@@ -20,7 +20,7 @@ from urllib.parse import urlsplit
 MAX_SOURCE_BYTES=8*1024*1024
 VENDOR_PREFIX='frontend-ssalfer/js/vendor/'
 SOURCES=('backend/requirements.txt','backend/tests/requirements-convenio-report.txt','backend/Dockerfile','backend/.dockerignore',
- 'frontend-ssalfer/.dockerignore','frontend-ssalfer/deploy/Dockerfile','docker-compose.yml','docker-compose.override.yml',
+ 'frontend-ssalfer/.dockerignore','frontend-ssalfer/deploy/Dockerfile','docker-compose.yml','docker-compose.dev.yml',
  'docker-compose.prod.yml','docker-compose.ssalfer.yml',
  'backend/tests/convenio_report_compose.yml','backend/tests/lineage_compose.yml',
  'deploy/tls/Dockerfile','deploy/tls/.dockerignore','deploy/tls/default.conf.template',
@@ -290,7 +290,7 @@ def tls_inventory(root,sources):
 
 def deployment_inventory(sources):
     base=service_blocks(sources['docker-compose.yml']);prod=service_blocks(sources['docker-compose.prod.yml'])
-    dev=service_blocks(sources['docker-compose.override.yml']);ssalfer=service_blocks(sources['docker-compose.ssalfer.yml'])
+    dev=service_blocks(sources['docker-compose.dev.yml']);ssalfer=service_blocks(sources['docker-compose.ssalfer.yml'])
     return dict(compose_parser='reviewed_literal_subset_not_compose_resolution',
         base_services=sorted(base),production_services=sorted(prod),additional_ssalfer_services=sorted(ssalfer),
         uvicorn_no_proxy_headers_in_base='--no-proxy-headers' in base.get('backend',''),
@@ -302,7 +302,7 @@ def deployment_inventory(sources):
         frontend_selection='ssalfer_official',
         legacy_service_declared=any('frontend' in doc for doc in (base,prod,dev,ssalfer)),
         ssalfer_service_declared='frontend_ssalfer' in ssalfer,combinations=[
-          dict(profile='implicit_base_override',files=['docker-compose.yml','docker-compose.override.yml'],review='development_not_production'),
+          dict(profile='base_dev',files=['docker-compose.yml','docker-compose.dev.yml'],review='development_not_production'),
           dict(profile='base_prod',files=['docker-compose.yml','docker-compose.prod.yml'],review='ssalfer_overlay_required'),
           dict(profile='base_ssalfer',files=['docker-compose.yml','docker-compose.ssalfer.yml'],review='production_settings_not_guaranteed'),
           dict(profile='base_ssalfer_prod',files=['docker-compose.yml','docker-compose.ssalfer.yml','docker-compose.prod.yml'],review='tls_edge_only_publication_native_qa_required')])

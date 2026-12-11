@@ -55,7 +55,7 @@ class ReconciledCandidateTests(unittest.TestCase):
     def test_staging_and_runtime_hardening_are_preserved(self):
         self.assertFalse((ROOT/'frontend').exists())
         self.assertTrue((ROOT/'deploy/tls').is_dir())
-        for filename in ('backend/Dockerfile','docker-compose.yml','docker-compose.override.yml'):
+        for filename in ('backend/Dockerfile','docker-compose.yml','docker-compose.dev.yml'):
             text=(ROOT/filename).read_text()
             for value in ('--no-proxy-headers','--no-access-log','/app/logging.json'):
                 self.assertIn(value,text,filename)

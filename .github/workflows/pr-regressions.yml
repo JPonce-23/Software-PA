@@ -100,3 +100,157 @@ jobs:
           python -B docs/security/ss09/verificar_cadena.py
       - name: Verify SheetJS against pinned official distribution
         run: python -B frontend-ssalfer/tools/verificar_sheetjs.py
+      - name: Validate supported Compose selections and image references
+        env:
+          COMPOSE_DISABLE_ENV_FILE: '1'
+          POSTGRES_ADMIN_USER: compose_admin
+          POSTGRES_ADMIN_PASSWORD: synthetic-admin-only
+          DB_RUNTIME_USER: compose_runtime
+          DB_RUNTIME_PASSWORD: synthetic-runtime-only
+          SECRET_KEY: synthetic-compose-only
+          PGADMIN_DEFAULT_EMAIL: compose-admin@ssalfer.test
+          PGADMIN_DEFAULT_PASSWORD: synthetic-pgadmin-only
+          PUBLIC_HOST: ssalfer-ci.test
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          import re
+          import subprocess
+          from tempfile import TemporaryDirectory
+
+          frozen_tags = {}
+          build_tags = set()
+          env = os.environ.copy()
+          env.pop("COMPOSE_FILE", None)
+          env.pop("COMPOSE_PROFILES", None)
+          base = ("docker-compose.yml",)
+          reload = ("docker-compose.dev.yml",)
+          web = ("docker-compose.ssalfer.yml",)
+          prod = base + web + ("docker-compose.prod.yml",)
+
+          def tag_key(reference):
+              if ":" not in reference.rsplit("/", 1)[-1]:
+                  reference += ":latest"
+              namespace, slash, name = reference.partition("/")
+              if not slash:
+                  return f"docker.io/library/{reference}"
+              if namespace in ("docker.io", "index.docker.io"):
+                  return "docker.io/" + (name if "/" in name else "library/" + name)
+              if namespace != "localhost" and "." not in namespace and ":" not in namespace:
+                  return f"docker.io/{reference}"
+              return reference
+
+          def resolve(files, expected, *, admin=False, env_file_selection=False):
+              command = ["docker", "compose"]
+              if admin:
+                  command.extend(["--profile", "admin-tools"])
+              for file in files:
+                  command.extend(["-f", file])
+              selection_env = dict(env, COMPOSE_FILE="compose.yaml") if env_file_selection else env
+              config = json.loads(subprocess.check_output(
+                  [*command, "config", "--format", "json"], env=selection_env
+              ))
+              services = config["services"]
+              selection = " + ".join(files) or "default"
+              assert set(services) == set(expected.split()), (selection, sorted(services))
+              for name, service in services.items():
+                  image = service.get("image", "")
+                  if service.get("build"):
+                      assert "@" not in image, (selection, name, image)
+                      build_tags.add(tag_key(image or f"{config['name']}-{name}"))
+                      continue
+                  reference, separator, digest = image.partition("@")
+                  assert separator and re.fullmatch(r"sha256:[0-9a-f]{64}", digest), (selection, name, image)
+                  if ":" in reference.rsplit("/", 1)[-1]:
+                      assert frozen_tags.setdefault(tag_key(reference), digest) == digest, (selection, image)
+              print(f"Validated {selection}: {', '.join(sorted(services))}")
+              return services
+
+          def mount(services, service, target):
+              return next(v for v in services[service]["volumes"] if v["target"] == target)
+
+          def check_dev(services, *, auto_reload=False, volume="postgres_data"):
+              backend = services["backend"]
+              assert ("--reload" in backend["command"]) == auto_reload
+              assert mount(services, "backend", "/app/uploads")["type"] == ("bind" if auto_reload else "volume")
+              db_data = mount(services, "db", "/var/lib/postgresql/data")
+              assert (db_data["type"], db_data["source"]) == ("volume", volume)
+              assert all(port["host_ip"] == "127.0.0.1"
+                         for service in services.values() for port in service.get("ports", []))
+
+          core = "db backend"
+          frontend = f"{core} frontend_ssalfer"
+          edge = f"{frontend} tls_proxy"
+          normal = resolve(("compose.yaml",), frontend)
+          assert resolve((), frontend) == normal
+          assert resolve((), frontend, env_file_selection=True) == normal
+          check_dev(normal, volume="postgres_data_dev37")
+          check_dev(resolve(("compose.yaml",), frontend + " pgadmin", admin=True), volume="postgres_data_dev37")
+          check_dev(resolve(("compose.yaml",) + reload, frontend), auto_reload=True, volume="postgres_data_dev37")
+          assert normal["db"]["pull_policy"] == "build"
+          assert Path(normal["db"]["build"]["context"]).resolve() == Path("deploy/db").resolve()
+          db_dockerfile = Path(normal["db"]["build"]["context"]) / normal["db"]["build"].get("dockerfile", "Dockerfile")
+          assert re.search(r"(?m)^FROM postgis/postgis:\S+-alpine@sha256:[0-9a-f]{64}$",
+                           db_dockerfile.read_text())
+          for files, expected, auto_reload in (
+              (base, core, False), (base + reload, core, True),
+              (base + web, frontend, False), (base + reload + web, frontend, True),
+          ):
+              check_dev(resolve(files, expected), auto_reload=auto_reload)
+
+          def check_edge(services, host_ip=None):
+              assert all(not cfg.get("ports") for name, cfg in services.items() if name != "tls_proxy")
+              assert {(port.get("host_ip"), str(port["published"])) for port in services["tls_proxy"]["ports"]} == {
+                  (host_ip, "80"), (host_ip, "443"),
+              }
+              assert "--reload" not in services["backend"]["command"]
+              assert mount(services, "backend", "/app/uploads")["type"] == "volume"
+
+          check_edge(resolve(prod, edge))
+          check_edge(resolve(prod, edge + " pgadmin", admin=True))
+          with TemporaryDirectory() as certificates:
+              env["SSALFER_DEV_TLS_CERT_DIR"] = certificates
+              env["PA5_GHCR_IMAGE"] = "ghcr.io/jponce-23/software-pa-native-postgis@sha256:" + "0" * 64
+              offline = resolve(prod + ("deploy/ssalfer-candidata/compose.offline.yml",), edge, admin=True)
+              check_edge(offline, "127.0.0.1")
+              assert all(not cfg.get("build") and cfg["pull_policy"] == "never" for cfg in offline.values())
+              ghcr = resolve(prod + ("deploy/ci/compose.ghcr.yml",), edge)
+              check_edge(ghcr)
+              assert ghcr["db"]["image"] == env["PA5_GHCR_IMAGE"] and ghcr["db"]["pull_policy"] == "never"
+
+          assert not (build_tags & frozen_tags.keys()), "A source build reuses a frozen image tag"
+          PY
+      - name: Build and verify frontend image permissions
+        run: |
+          scratch=$(mktemp -d)
+          trap 'rm -rf -- "$scratch"' EXIT
+          cp -a frontend-ssalfer "$scratch/frontend"
+          chmod 0700 "$scratch/frontend/js"
+          chmod 0600 "$scratch/frontend/Index.html" "$scratch/frontend/deploy/nginx.conf"
+          chmod 0777 "$scratch/frontend/js/api"
+          chmod 0666 "$scratch/frontend/js/api/auth.js"
+
+          docker build --quiet --iidfile "$scratch/frontend.iid" \
+            -f "$scratch/frontend/deploy/Dockerfile" "$scratch/frontend"
+          docker run --rm --pull never --network none --user nginx --entrypoint sh \
+            "$(cat "$scratch/frontend.iid")" -ec '
+              root=/usr/share/nginx/html
+              test -r "$root/Index.html"
+              test -r "$root/js/api/auth.js"
+              dirs=$(find "$root" -type d ! -perm 0755 -print)
+              files=$(find "$root" -type f ! -perm 0644 -print)
+              test -z "$dirs$files"
+              test "$(stat -c %a /etc/nginx/conf.d/default.conf)" = 644
+            '
+
+          docker build --quiet --iidfile "$scratch/tls.iid" deploy/tls
+          docker run --rm --pull never --network none --user nginx --entrypoint sh \
+            "$(cat "$scratch/tls.iid")" -ec '
+              test "$(stat -c %a /docker-entrypoint.d/19-validate-host.sh)" = 755
+              for config in /etc/nginx/templates/default.conf.template \
+                /etc/nginx/security-headers.conf /etc/nginx/proxy-settings.conf; do
+                test "$(stat -c %a "$config")" = 644
+              done
+            '

@@ -109,7 +109,7 @@ Usar todos los archivos explícitamente evita cargar un override accidental:
 | base + ssalfer + prod | DB, backend, SSALFER y edge TLS | Secure, UID 10001, dos workers / volumen nombrado; pgAdmin sólo perfil admin-tools |
 
 `base`, `override`, `prod` y `ssalfer` corresponden a `docker-compose.yml`,
-`docker-compose.override.yml`, `docker-compose.prod.yml` y
+`docker-compose.dev.yml`, `docker-compose.prod.yml` y
 `docker-compose.ssalfer.yml`. No combinar desarrollo (`override`) con `prod`.
 `config --quiet` y `config --services` validan la selección sin arrancar nada;
 usar un entorno sintético y no volcar configuraciones con secretos.
@@ -118,9 +118,9 @@ Ejemplo solo declarativo con un archivo QA sin secretos:
 
 ```bash
 docker compose --env-file .env.qa -f docker-compose.yml \
-  -f docker-compose.override.yml -f docker-compose.ssalfer.yml config --quiet
+  -f docker-compose.dev.yml -f docker-compose.ssalfer.yml config --quiet
 docker compose --env-file .env.qa -f docker-compose.yml \
-  -f docker-compose.override.yml -f docker-compose.ssalfer.yml config --services
+  -f docker-compose.dev.yml -f docker-compose.ssalfer.yml config --services
 ```
 
 ## Instalación y actualización dirigida, solo tras autorizar infraestructura QA
@@ -135,7 +135,7 @@ de su Docker Engine exclusivo antes de ejecutar estos ejemplos Bash/Zsh:
 dcqa() {
   docker --context "${QA_DOCKER_CONTEXT:?Define el contexto QA exclusivo}" compose \
     --env-file .env.qa --project-name software-pa-qa \
-    -f docker-compose.yml -f docker-compose.override.yml \
+    -f docker-compose.yml -f docker-compose.dev.yml \
     -f docker-compose.ssalfer.yml "$@"
 }
 dcqa config --quiet

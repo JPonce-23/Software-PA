@@ -1,5 +1,4 @@
-# Configuración de desarrollo. Docker Compose la combina automáticamente
-# con docker-compose.yml cuando se ejecuta `docker compose ...`.
+# Recarga de desarrollo opcional. Seleccionar este archivo con -f.
 services:
   backend:
     command:

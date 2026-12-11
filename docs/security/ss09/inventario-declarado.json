@@ -29,9 +29,9 @@
       {
         "files": [
           "docker-compose.yml",
-          "docker-compose.override.yml"
+          "docker-compose.dev.yml"
         ],
-        "profile": "implicit_base_override",
+        "profile": "base_dev",
         "review": "development_not_production"
       },
       {
