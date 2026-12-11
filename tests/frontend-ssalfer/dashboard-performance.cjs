@@ -44,7 +44,7 @@ function summary(data,project) {
         convenios:rows.map(({id_convenio,ambito,tipo_convenio,consecutivo,fecha_firma})=>({id_convenio,ambito,tipo_convenio,consecutivo,fecha_firma}))};
 }
 
-async function load({reference=false,data=dataset(),fail=()=>false,delays={},exportExcel=true,allowExportError=false,freezeAgreements=false,pageAuthorization,afterDOMContentLoaded}={}) {
+async function load({reference=false,data=dataset(),fail=()=>false,delays={},exportExcel=true,allowExportError=false,freezeAgreements=false,pageAuthorization,afterDOMContentLoaded,beforeResponse}={}) {
     const calls=[],errors=[],listeners=new Map(),nodes=new Map();let blob,lastWorkbook;
     class Element {
         constructor(tag='div'){this.tagName=tag;this.children=[];this.innerHTML='';this.attributes={};this.style={};
@@ -68,6 +68,7 @@ async function load({reference=false,data=dataset(),fail=()=>false,delays={},exp
     const clone=x=>JSON.parse(JSON.stringify(x));
     async function get(url){
         calls.push(url);
+        await beforeResponse?.(url);
         if(delays[url])await new Promise(resolve=>setTimeout(resolve,delays[url]));
         if(fail(url))throw new Error('Fallo parcial sintético');
         if(url==='/auth/sesion')return {user:{id_usuario:1,rol:data.role,nombre:'QA',apellido_paterno:'F04'}};
@@ -251,4 +252,24 @@ test('agreement export follows F04 ascending ID order, preserving every row/valu
         assert.equal(exported.length,3);assert.equal(JSON.stringify([...data.agreements]),snapshot);
         if(expected)assert.deepEqual(after.sheets,expected);else expected=after.sheets;
     }
+});
+
+
+test('los resúmenes comienzan antes de terminar los reportes, sin habilitar Excel incompleto', async()=>{
+    let liberar, iniciados=0, vencido=false;
+    const reportes=new Promise(resolve=>{liberar=resolve});
+    const limite=setTimeout(()=>{vencido=true;liberar()},1000);
+    try {
+        const result=await load({exportExcel:false,beforeResponse:async url=>{
+            if(url==='/dashboard/kpi'||url==='/reportes/convenios/valores-declarados')await reportes;
+            if(/^\/proyectos\/\d+\/dashboard\/resumen$/.test(url)){
+                iniciados++;
+                if(iniciados===2)liberar();
+            }
+        }});
+        assert.equal(vencido,false,'Los reportes bloquearon el inicio de los resúmenes');
+        assert.equal(iniciados,2);
+        assert.equal(result.ready,true);
+        assert.equal(result.calls.filter(u=>u.endsWith('/dashboard/resumen')).length,2);
+    } finally {clearTimeout(limite);liberar()}
 });

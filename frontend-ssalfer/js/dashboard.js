@@ -930,11 +930,12 @@ configurarAccesoMapa();
                 }
             }
 
-            const [proyectos, kpisDashboard, valoresConveniosDeclarados] = await Promise.all([
-                proyectosDelDocumento(),
+            // Los reportes se consultan en paralelo, sin retrasar los resúmenes.
+            const reportesPendientes = Promise.all([
                 obtenerReporte("obtenerKpiDashboard", "No fue posible cargar los KPI del dashboard."),
                 obtenerReporte("obtenerConveniosValoresDeclarados", "No fue posible cargar los valores declarados de convenios.")
             ]);
+            const proyectos = await proyectosDelDocumento();
 
 
             /*
@@ -1010,11 +1011,11 @@ configurarAccesoMapa();
              */
 
             // Keep DOM and export order while at most three projects load independently.
-            const tarjetas = proyectos.map(() => {
+            const tarjetas = proyectos.map(proyecto => {
                 const tarjeta = document.createElement("article");
                 tarjeta.className = "tarjeta tarjeta-dashboard-ejecutivo";
                 tarjeta.setAttribute("aria-busy", "true");
-                tarjeta.textContent = "Cargando resumen del proyecto…";
+                tarjeta.textContent = `${proyecto.nombre_proyecto}: cargando resumen…`;
                 listaProyectos.appendChild(tarjeta);
                 return tarjeta;
             });
@@ -1038,6 +1039,8 @@ configurarAccesoMapa();
                     articulo.appendChild(reintentar);
                     return;
                 }
+
+                const [kpisDashboard, valoresConveniosDeclarados] = await reportesPendientes;
 
                 const totalAsambleasAnuencia =
                     sumarCampoKpi(
@@ -1448,6 +1451,7 @@ configurarAccesoMapa();
                 }
             }
             await Promise.all(Array.from({length: Math.min(3, proyectos.length)}, cargarTarjetas));
+            await reportesPendientes;
             window.SSALFER_DASHBOARD_EXCEL?.listo(proyectos.length, reportesCompletos);
 
 
