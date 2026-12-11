@@ -438,7 +438,7 @@ document.addEventListener(
                             () => {
 
                                 window.location.href =
-                                    "/Index.html";
+                                    (window.SSALFER_RUTAS?.url("/Index.html") ?? "/Index.html");
 
                             },
                             1600

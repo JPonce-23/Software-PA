@@ -551,7 +551,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             elementos.btnVerConvenioPadre.onclick =
                 () => {
                     window.location.href =
-                        `/pages/fichaConvenio.html?id_convenio=${encodeURIComponent(
+                        `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}fichaConvenio.html?id_convenio=${encodeURIComponent(
                             padre.id_convenio
                         )}`;
                 };
@@ -576,7 +576,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         try {
             const registros = await window.SSALFER_CONTEXTO.crear(convenio.id_proyecto_nucleo).listar("convenio");
             const hijos = registros.filter(r => Number(r.item.id_convenio_padre) === Number(idConvenio));
-            lista.innerHTML = hijos.length ? hijos.map(r => `<p><a href="/pages/fichaConvenio.html?id_convenio=${r.id}">${escaparHTML(r.etiqueta)}</a></p>`).join("") : "<p>No hay convenios derivados registrados en este núcleo.</p>";
+            lista.innerHTML = hijos.length ? hijos.map(r => `<p><a href="${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}fichaConvenio.html?id_convenio=${r.id}">${escaparHTML(r.etiqueta)}</a></p>`).join("") : "<p>No hay convenios derivados registrados en este núcleo.</p>";
         } catch (error) { lista.textContent = "No fue posible consultar los convenios derivados. Vuelve a abrir la ficha para reintentar."; }
     }
 
@@ -838,7 +838,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                     <td>
                         <a
                             class="btn-tabla"
-                            href="/pages/fichaRan.html?id_tramite_ran=${encodeURIComponent(
+                            href="${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}fichaRan.html?id_tramite_ran=${encodeURIComponent(
                                 tramite.id_tramite_ran
                             )}">
 
@@ -1939,12 +1939,12 @@ document.addEventListener("DOMContentLoaded", async () => {
 
                 if (principal) {
                     window.location.href =
-                        `/pages/detalleAfectacion.html?id=${encodeURIComponent(
+                        `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}detalleAfectacion.html?id=${encodeURIComponent(
                             principal.id_afectacion
                         )}`;
 
                 } else {
-                    window.location.href = "/dashboard.html";
+                    window.location.href = (window.SSALFER_RUTAS?.url("/dashboard.html") ?? "/dashboard.html");
                 }
             }
         );
@@ -1990,7 +1990,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             "click",
             () => {
                 window.location.href =
-                    `/pages/tramiteRan.html?id_proyecto_nucleo=${encodeURIComponent(
+                    `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}tramiteRan.html?id_proyecto_nucleo=${encodeURIComponent(
                         convenio.id_proyecto_nucleo
                     )}&id_convenio=${encodeURIComponent(
                         idConvenio
@@ -2012,7 +2012,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                 }
 
                 window.location.href =
-                    `/pages/detalleAfectacion.html?id=${encodeURIComponent(
+                    `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}detalleAfectacion.html?id=${encodeURIComponent(
                         boton.dataset.verAfectacion
                     )}`;
             }

@@ -11,7 +11,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         await window.SSALFER_UI.verDatos("Selecciona un núcleo", {
             Información: "Abre Seguimiento desde el núcleo del proyecto que deseas consultar."
         });
-        window.location.href = "/dashboard.html";
+        window.location.href = (window.SSALFER_RUTAS?.url("/dashboard.html") ?? "/dashboard.html");
         return;
     }
 
@@ -1447,7 +1447,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         "click",
         () => {
             window.location.href =
-                `/pages/nucleoAgrario.html?id_proyecto_nucleo=${encodeURIComponent(
+                `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}nucleoAgrario.html?id_proyecto_nucleo=${encodeURIComponent(
                     idProyectoNucleo
                 )}`;
         }

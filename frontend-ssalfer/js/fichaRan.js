@@ -23,7 +23,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         await window.SSALFER_UI.verDatos("No se pudo abrir la pantalla", { "Mensaje": "Abre este registro desde la ficha de su proyecto o núcleo." });
 
         window.location.href =
-            "/dashboard.html";
+            (window.SSALFER_RUTAS?.url("/dashboard.html") ?? "/dashboard.html");
 
         return;
     }
@@ -1329,14 +1329,14 @@ document.addEventListener("DOMContentLoaded", async () => {
                     tramite?.id_proyecto_nucleo
                 ) {
                     window.location.href =
-                        `/pages/nucleoAgrario.html?id_proyecto_nucleo=${encodeURIComponent(
+                        `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}nucleoAgrario.html?id_proyecto_nucleo=${encodeURIComponent(
                             tramite.id_proyecto_nucleo
                         )}`;
 
                     return;
                 }
 
-                window.location.href = "/dashboard.html";
+                window.location.href = (window.SSALFER_RUTAS?.url("/dashboard.html") ?? "/dashboard.html");
             }
         );
 

@@ -221,7 +221,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             idProyectoNucleo
         ) {
             elementos.enlaceNucleo.href =
-                `/pages/nucleoAgrario.html?id_proyecto_nucleo=${encodeURIComponent(
+                `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}nucleoAgrario.html?id_proyecto_nucleo=${encodeURIComponent(
                     idProyectoNucleo
                 )}`;
         }
@@ -581,7 +581,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                                 );
 
                         window.location.href =
-                            `/pages/parcela.html?id_proyecto_nucleo=${encodeURIComponent(
+                            `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}parcela.html?id_proyecto_nucleo=${encodeURIComponent(
                                 idProyectoNucleo
                             )}` +
                             `&id_parcela=${encodeURIComponent(
@@ -1151,7 +1151,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
                             <a
                                 class="btn-secundario"
-                                href="/pages/parcela.html?id_proyecto_nucleo=${encodeURIComponent(
+                                href="${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}parcela.html?id_proyecto_nucleo=${encodeURIComponent(
                                     idProyectoNucleo
                                 )}&id_parcela=${encodeURIComponent(
                                     item.id_parcela
@@ -1430,7 +1430,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                         `${window.location.pathname}${window.location.search}`;
 
                     window.location.href =
-                        `/pages/persona.html?id_proyecto=${encodeURIComponent(
+                        `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}persona.html?id_proyecto=${encodeURIComponent(
                             contexto.id_proyecto
                         )}` +
                         `&return_to=${encodeURIComponent(

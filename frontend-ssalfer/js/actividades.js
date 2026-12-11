@@ -1047,7 +1047,7 @@ document.addEventListener(
                 "click",
                 () => {
                     window.location.href =
-                        `/pages/nucleoAgrario.html?id_proyecto_nucleo=${encodeURIComponent(
+                        `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}nucleoAgrario.html?id_proyecto_nucleo=${encodeURIComponent(
                             idProyectoNucleo
                         )}`;
                 }

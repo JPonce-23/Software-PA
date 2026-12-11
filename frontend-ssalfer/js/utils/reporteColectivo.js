@@ -69,7 +69,7 @@
             const aviso=raiz.querySelector('[data-sin-fecha]');aviso.hidden=!sinFecha.size;
             aviso.textContent=`${sinFecha.size} convenio(s) sin fecha de firma: no aparecen al filtrar por año, mes o trimestre.`;
             const cid=campo('id_convenio').value || (sinFecha.size===1 ? [...sinFecha][0] : null);
-            raiz.querySelector('[data-enlace-fecha]').innerHTML=cid?`<a href="/pages/fichaConvenio.html?id_convenio=${Number(cid)}">Consultar convenio y su fecha de firma</a>`:'';
+            raiz.querySelector('[data-enlace-fecha]').innerHTML=cid?`<a href="${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}fichaConvenio.html?id_convenio=${Number(cid)}">Consultar convenio y su fecha de firma</a>`:'';
             for (const [nombre] of filtros.slice(2)) {
                 const previo = campo(nombre).value;
                 const posibles = datos.filter(r => filtros.slice(2).every(([otro]) => otro === nombre || !campo(otro).value || String(r[otro]) === campo(otro).value));
@@ -98,7 +98,7 @@
                 columnas[6].csv=r=>r.superficie_declarada_ha==null?'':Number(r.superficie_declarada_ha);columnas[6].numerico=true;
                 columnas[7].csv=r=>r.montoVisible==null?'':Number(r.montoVisible).toFixed(2);columnas[7].numerico=true;
                 for(const c of columnas.slice(1)) {if(c.numerico)continue;c.html=r=>{const completo=String(c.valor(r)??'—');return completo.length>100?`<span class="colectivo-texto-corto">${e(completo)}</span> <button type="button" class="btn-secundario" data-texto-completo="${e(completo)}">Ver</button>`:e(completo);};}
-                salida.removeAttribute("role"); salida.innerHTML = window.SSALFER_PERIODOS.tabla(columnas, filas, r => `<a href="/pages/fichaConvenio.html?id_convenio=${r.id_convenio}">Consultar convenio</a>`, "fecha_firma", "la fecha de firma del convenio", "No hay destinos colectivos para esta combinación. Prueba con Todos; los convenios sin fecha de firma no aparecen al filtrar por periodo."); exportar.disabled = !filas.length;
+                salida.removeAttribute("role"); salida.innerHTML = window.SSALFER_PERIODOS.tabla(columnas, filas, r => `<a href="${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}fichaConvenio.html?id_convenio=${r.id_convenio}">Consultar convenio</a>`, "fecha_firma", "la fecha de firma del convenio", "No hay destinos colectivos para esta combinación. Prueba con Todos; los convenios sin fecha de firma no aparecen al filtrar por periodo."); exportar.disabled = !filas.length;
             } catch (error) { if (actual === revision) fallo(error); }
         }
         form.addEventListener("submit", event => { event.preventDefault(); consultar(); });

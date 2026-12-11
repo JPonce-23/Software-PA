@@ -460,7 +460,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             );
 
         elementos.migaProyecto.href =
-            `/pages/fichaProyecto.html?id=${encodeURIComponent(
+            `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}fichaProyecto.html?id=${encodeURIComponent(
                 idProyecto
             )}`;
     }
@@ -471,10 +471,10 @@ document.addEventListener("DOMContentLoaded", async () => {
             () => {
                 window.location.href =
                     idProyecto
-                        ? `/pages/fichaProyecto.html?id=${encodeURIComponent(
+                        ? `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}fichaProyecto.html?id=${encodeURIComponent(
                             idProyecto
                         )}`
-                        : "/dashboard.html";
+                        : (window.SSALFER_RUTAS?.url("/dashboard.html") ?? "/dashboard.html");
             }
         );
     }
@@ -490,64 +490,64 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     configurarEnlace(
         elementos.btnOrv,
-        `/pages/orv.html?${queryBase}`
+        `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}orv.html?${queryBase}`
     );
-    configurarEnlace(document.getElementById("btnDerechosColectivos"), `/pages/derechosColectivos.html?${queryBase}`);
-    configurarEnlace(document.getElementById("btnDocumentos"), `/pages/documentos.html?${queryBase}`);
+    configurarEnlace(document.getElementById("btnDerechosColectivos"), `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}derechosColectivos.html?${queryBase}`);
+    configurarEnlace(document.getElementById("btnDocumentos"), `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}documentos.html?${queryBase}`);
 
     configurarEnlace(
         elementos.btnSensibilizacion,
-        `/pages/actividades.html?${queryBase}&tipo_actividad=sensibilizacion`
+        `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}actividades.html?${queryBase}&tipo_actividad=sensibilizacion`
     );
 
     configurarEnlace(
         elementos.btnCaminamiento,
-        `/pages/actividades.html?${queryBase}&tipo_actividad=caminamiento`
+        `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}actividades.html?${queryBase}&tipo_actividad=caminamiento`
     );
 
     configurarEnlace(
         elementos.btnAsamblea,
-        `/pages/asamblea.html?${queryBase}`
+        `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}asamblea.html?${queryBase}`
     );
 
     configurarEnlace(
     elementos.btnSeguimiento,
-    `/pages/seguimiento.html?${queryBase}`
+    `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}seguimiento.html?${queryBase}`
     );
 
     configurarEnlace(
         elementos.btnPadrones,
-        `/pages/padrones.html?${queryBase}`
+        `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}padrones.html?${queryBase}`
     );
 
     configurarEnlace(
         elementos.btnParcelas,
-        `/pages/parcela.html?${queryBase}`
+        `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}parcela.html?${queryBase}`
     );
 
     configurarEnlace(
         elementos.btnUnidadesAgrarias,
-        `/pages/unidadAgraria.html?${queryBase}`
+        `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}unidadAgraria.html?${queryBase}`
     );
 
     configurarEnlace(
         elementos.btnAfectaciones,
-        `/pages/afectacion.html?${queryBase}`
+        `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}afectacion.html?${queryBase}`
     );
 
     configurarEnlace(
         elementos.btnExpedienteDocumental,
-        `/pages/expedienteDocumental.html?${queryBase}`
+        `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}expedienteDocumental.html?${queryBase}`
     );
 
     configurarEnlace(
         elementos.btnFifonafe,
-        `/pages/fifonafe.html?${queryBase}`
+        `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}fifonafe.html?${queryBase}`
     );
 
     configurarEnlace(
         elementos.btnPersona,
-        `/pages/persona.html?${queryBase}&id_proyecto=${encodeURIComponent(
+        `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}persona.html?${queryBase}&id_proyecto=${encodeURIComponent(
             idProyecto
         )}`
     );

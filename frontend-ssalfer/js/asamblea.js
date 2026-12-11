@@ -1215,7 +1215,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                             return `
                                 <a
                                     class="btn-secundario"
-                                    href="/pages/fichaRan.html?id_tramite_ran=${encodeURIComponent(
+                                    href="${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}fichaRan.html?id_tramite_ran=${encodeURIComponent(
                                         tramite.id_tramite_ran
                                     )}">
 
@@ -1283,7 +1283,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                                 ? `
                                     <a
                                         class="btn-principal"
-                                        href="/pages/tramiteRan.html?id_asamblea=${encodeURIComponent(
+                                        href="${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}tramiteRan.html?id_asamblea=${encodeURIComponent(
                                             idAsamblea
                                         )}&id_proyecto_nucleo=${encodeURIComponent(idProyectoNucleo)}">
 
@@ -1762,7 +1762,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     function volver() {
         window.location.href =
-            `/pages/nucleoAgrario.html?id_proyecto_nucleo=${encodeURIComponent(
+            `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}nucleoAgrario.html?id_proyecto_nucleo=${encodeURIComponent(
                 idProyectoNucleo
             )}`;
     }

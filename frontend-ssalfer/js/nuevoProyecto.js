@@ -358,7 +358,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 window.location.href =
 
-                "/dashboard.html";
+                (window.SSALFER_RUTAS?.url("/dashboard.html") ?? "/dashboard.html");
 
             } catch (error) {
 

@@ -15,7 +15,7 @@
     });
     function irAlLogin() {
         const retorno = location.pathname + location.search;
-        location.replace('/Index.html?return_to=' + encodeURIComponent(retorno));
+        location.replace((window.SSALFER_RUTAS?.url('/Index.html?return_to=') ?? '/Index.html?return_to=') + encodeURIComponent(retorno));
     }
     function mostrarFallo(titulo, mensaje, destino) {
         alCargar(() => {
@@ -32,7 +32,7 @@
         permitir(sesion) {
             if (!window.SSALFER_PERMISOS?.iniciar(sesion)) {
                 this.cerrar();
-                mostrarFallo('Acceso no permitido', 'Tu rol no tiene acceso a esta pantalla.', '/dashboard.html');
+                mostrarFallo('Acceso no permitido', 'Tu rol no tiene acceso a esta pantalla.', (window.SSALFER_RUTAS?.url('/dashboard.html') ?? '/dashboard.html'));
                 return;
             }
             iniciada = true;

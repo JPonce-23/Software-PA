@@ -356,7 +356,7 @@ function configurarMenuCuenta() {
 
 
                 enlaceContrasena.href =
-                    "/pages/cambiarContrasena.html";
+                    (window.SSALFER_RUTAS?.url("/pages/cambiarContrasena.html") ?? "/pages/cambiarContrasena.html");
 
 
                 enlaceContrasena.dataset.action =
@@ -496,7 +496,7 @@ function configurarAccesoMapa() {
                         "ver mapa"
                     ) ||
                     href.includes(
-                        "/pages/mapa.html"
+                        (window.SSALFER_RUTAS?.url("/pages/mapa.html") ?? "/pages/mapa.html")
                     );
 
 
@@ -559,12 +559,12 @@ function configurarAccesoMapa() {
                         idProyecto > 0
 
                             ? (
-                                `/pages/mapa.html?id_proyecto=${encodeURIComponent(
+                                `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}mapa.html?id_proyecto=${encodeURIComponent(
                                     idProyecto
                                 )}`
                             )
 
-                            : "/pages/mapa.html";
+                            : (window.SSALFER_RUTAS?.url("/pages/mapa.html") ?? "/pages/mapa.html");
 
 
                     return;
@@ -578,7 +578,7 @@ function configurarAccesoMapa() {
                  */
 
                 enlace.href =
-                    "/pages/mapa.html";
+                    (window.SSALFER_RUTAS?.url("/pages/mapa.html") ?? "/pages/mapa.html");
 
             }
         );
@@ -775,7 +775,7 @@ configurarAccesoMapa();
 
 
                     enlace.href =
-                        `/pages/fichaProyecto.html?id=${encodeURIComponent(
+                        `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}fichaProyecto.html?id=${encodeURIComponent(
                             proyecto.id_proyecto
                         )}`;
 
@@ -1138,7 +1138,7 @@ configurarAccesoMapa();
                 articulo.innerHTML = `
 
                     <a
-                        href="/pages/fichaProyecto.html?id=${encodeURIComponent(
+                        href="${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}fichaProyecto.html?id=${encodeURIComponent(
                             proyecto.id_proyecto
                         )}"
                         aria-label="Abrir ficha del proyecto ${nombreProyecto}"
@@ -1432,7 +1432,7 @@ configurarAccesoMapa();
 
                 const resumenLink = document.createElement("a");
                 resumenLink.className = "dashboard-acceso-resumen";
-                resumenLink.href = `/pages/resumenProyecto.html?id_proyecto=${encodeURIComponent(proyecto.id_proyecto)}`;
+                resumenLink.href = `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}resumenProyecto.html?id_proyecto=${encodeURIComponent(proyecto.id_proyecto)}`;
                 resumenLink.setAttribute("data-role", "admin operador visualizador");
                 resumenLink.setAttribute("aria-label", `Resumen ampliado de ${proyecto.nombre_proyecto}`);
                 resumenLink.innerHTML = '<i class="bi bi-book" aria-hidden="true"></i><strong>Resumen</strong><small>Ver avance</small>';

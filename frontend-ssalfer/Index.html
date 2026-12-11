@@ -1,20 +1,21 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+    <script src="./js/utils/rutas.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>LOGIN SSALFER</title>
-    <link rel="stylesheet" href="/styles/login.css">
-    <link rel="stylesheet" href="/js/vendor/bootstrap-icons-1.13.1/bootstrap-icons.css">
-    <link rel="icon" type="image/png" sizes="40x40" href="/img/LOGOS VERDE/IMAGOTIPO.png">
-    <link rel="stylesheet" href="/styles/shared.css">
+    <link rel="stylesheet" href="./styles/login.css">
+    <link rel="stylesheet" href="./js/vendor/bootstrap-icons-1.13.1/bootstrap-icons.css">
+    <link rel="icon" type="image/png" sizes="40x40" href="./img/LOGOS VERDE/IMAGOTIPO.png">
+    <link rel="stylesheet" href="./styles/shared.css">
 </head>
 <body>
 
 <div class="contenedor">
 
     <div class="encabezado">
-        <img src="/img/LOGOS VERDE/palogo-2.png" alt="">
+        <img src="./img/LOGOS VERDE/palogo-2.png" alt="">
     </div>
 
     <form class="formulario" id="formLogin" novalidate>
@@ -46,9 +47,9 @@
     </form>
 
     <aside class="aside">
-        <img class="imagotipo" src="/img/LOGOS VERDE/IMAGOTIPO.png" alt="Logo SSALFER">
-        <img class="logotipo" src="/img/LOGOS VERDE/SSALFER.png" alt="Siglas">
-        <img class="nombre" src="/img/LOGOS VERDE/NOMBRE_LOGO.png" alt="Nombre">
+        <img class="imagotipo" src="./img/LOGOS VERDE/IMAGOTIPO.png" alt="Logo SSALFER">
+        <img class="logotipo" src="./img/LOGOS VERDE/SSALFER.png" alt="Siglas">
+        <img class="nombre" src="./img/LOGOS VERDE/NOMBRE_LOGO.png" alt="Nombre">
     </aside>
 
     <h5>DGAOPR</h5>
@@ -57,13 +58,13 @@
 
 <footer class="footer"><p>© 2026 Procuraduría Agraria. Todos los derechos reservados.</p></footer>
 
-<script src="/js/env.js"></script>
-<script src="/js/config.js"></script>
-<script src="/js/utils/ui.js"></script>
-<script src="/js/utils/experiencia.js"></script>
-<script src="/js/api/cliente.js"></script>
-<script src="/js/api/auth.js"></script>
-<script src="/js/utils/permisos.js"></script>
+<script src="./js/env.js"></script>
+<script src="./js/config.js"></script>
+<script src="./js/utils/ui.js"></script>
+<script src="./js/utils/experiencia.js"></script>
+<script src="./js/api/cliente.js"></script>
+<script src="./js/api/auth.js"></script>
+<script src="./js/utils/permisos.js"></script>
 <script>
 document.addEventListener("DOMContentLoaded", () => {
 
@@ -74,8 +75,8 @@ document.addEventListener("DOMContentLoaded", () => {
     // Si ya hay una sesión activa, saltar directo al dashboard.
     window.AuthAPI.obtenerSesionActual()
         .then(sesion => { const retorno=new URLSearchParams(location.search).get('return_to');
-            let destino='/dashboard.html';
-            if(retorno){try{const url=new URL(retorno,location.origin);if(url.origin===location.origin && (url.pathname.startsWith('/pages/')||url.pathname==='/dashboard.html') && window.SSALFER_PERMISOS.acceso(url.href, sesion?.user?.rol))destino=url.pathname+url.search;}catch{}}
+            let destino=(window.SSALFER_RUTAS?.url('/dashboard.html') ?? '/dashboard.html');
+            if(retorno){try{const url=new URL(retorno,location.origin);if(url.origin===location.origin && (url.pathname.startsWith((window.SSALFER_RUTAS?.url('/pages/') ?? '/pages/'))||url.pathname===(window.SSALFER_RUTAS?.url('/dashboard.html') ?? '/dashboard.html')) && window.SSALFER_PERMISOS.acceso(url.href, sesion?.user?.rol))destino=url.pathname+url.search;}catch{}}
             window.location.href = destino; })
         .catch(() => { /* sin sesión: se queda en el login, es lo esperado */ });
 
@@ -104,8 +105,8 @@ document.addEventListener("DOMContentLoaded", () => {
             const sesion = await window.AuthAPI.login(usuario, password);
 
             const retorno=new URLSearchParams(location.search).get('return_to');
-            let destino='/dashboard.html';
-            if(retorno){try{const url=new URL(retorno,location.origin);if(url.origin===location.origin && (url.pathname.startsWith('/pages/')||url.pathname==='/dashboard.html') && window.SSALFER_PERMISOS.acceso(url.href, sesion?.user?.rol))destino=url.pathname+url.search;}catch{}}
+            let destino=(window.SSALFER_RUTAS?.url('/dashboard.html') ?? '/dashboard.html');
+            if(retorno){try{const url=new URL(retorno,location.origin);if(url.origin===location.origin && (url.pathname.startsWith((window.SSALFER_RUTAS?.url('/pages/') ?? '/pages/'))||url.pathname===(window.SSALFER_RUTAS?.url('/dashboard.html') ?? '/dashboard.html')) && window.SSALFER_PERMISOS.acceso(url.href, sesion?.user?.rol))destino=url.pathname+url.search;}catch{}}
             window.location.href = destino;
 
         } catch (error) {

@@ -480,7 +480,7 @@ document.addEventListener("DOMContentLoaded", () => {
                                     <div class="tarjeta-acciones">
 
                                         <a
-                                            href="/pages/detalleAfectacion.html?id=${encodeURIComponent(
+                                            href="${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}detalleAfectacion.html?id=${encodeURIComponent(
                                                 afectacion.id_afectacion
                                             )}"
                                             class="btn-detalle">
@@ -824,7 +824,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 );
 
                 window.location.href =
-                    `/pages/detalleAfectacion.html?id=${encodeURIComponent(
+                    `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}detalleAfectacion.html?id=${encodeURIComponent(
                         afectacionCreada.id_afectacion
                     )}`;
 

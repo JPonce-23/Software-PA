@@ -40,7 +40,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             let resultado;
             if (accion === "editar-contexto") resultado = await editarContexto();
             else if (accion === "baja-contexto") {
-                if (await g.baja(`el núcleo ${nucleo.nombre_nucleo} del proyecto. Sus registros dejarán de estar disponibles desde este proyecto`, motivo => api.eliminarProyectoNucleo(id, motivo))) location.href = `/pages/fichaProyecto.html?id=${nucleo.id_proyecto}`;
+                if (await g.baja(`el núcleo ${nucleo.nombre_nucleo} del proyecto. Sus registros dejarán de estar disponibles desde este proyecto`, motivo => api.eliminarProyectoNucleo(id, motivo))) location.href = `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}fichaProyecto.html?id=${nucleo.id_proyecto}`;
                 return;
             } else if (accion.includes("referencia")) {
                 const item = referencias.find(r => r.id_referencia === rid);

@@ -2,8 +2,9 @@
 <html data-role="admin operador visualizador geografo" lang="es">
 
 <head>
-    <script src="/js/utils/permisos.js"></script>
-    <script src="/js/utils/proteccion.js"></script>
+    <script src="../js/utils/rutas.js"></script>
+    <script src="../js/utils/permisos.js"></script>
+    <script src="../js/utils/proteccion.js"></script>
 
     <meta charset="UTF-8">
 
@@ -12,28 +13,28 @@
     <title id="tituloPagina">Proyecto | SSALFER</title>
 
 
-    <link rel="stylesheet" href="/styles/dashboard.css">
+    <link rel="stylesheet" href="../styles/dashboard.css">
 
-    <link rel="stylesheet" href="/styles/shared.css">
-    <link rel="stylesheet" href="/styles/nuevoProyecto.css">
+    <link rel="stylesheet" href="../styles/shared.css">
+    <link rel="stylesheet" href="../styles/nuevoProyecto.css">
 
 
     <link rel="stylesheet"
-    href="/js/vendor/bootstrap-icons-1.13.1/bootstrap-icons.css">
+    href="../js/vendor/bootstrap-icons-1.13.1/bootstrap-icons.css">
 
 
     <link
         rel="icon"
         type="image/png"
         sizes="40x40"
-        href="/img/LOGOS VERDE/IMAGOTIPO.png"
+        href="../img/LOGOS VERDE/IMAGOTIPO.png"
     >
 
-<link rel="stylesheet" href="/styles/marco.css">
-<link rel="stylesheet" href="/styles/gestion.css">
-<link rel="stylesheet" href="/styles/fichaProyecto.css">
-<link rel="stylesheet" href="/styles/tablasScroll.css">
-<script defer src="/js/utils/tablasScroll.js"></script>
+<link rel="stylesheet" href="../styles/marco.css">
+<link rel="stylesheet" href="../styles/gestion.css">
+<link rel="stylesheet" href="../styles/fichaProyecto.css">
+<link rel="stylesheet" href="../styles/tablasScroll.css">
+<script defer src="../js/utils/tablasScroll.js"></script>
 </head>
 
 
@@ -55,7 +56,7 @@
     <div class="logo-aside">
 
         <img
-        src="/img/LOGOS VERDE/IMAGOTIPO.png"
+        src="../img/LOGOS VERDE/IMAGOTIPO.png"
         alt="Logo SSALFER">
 
     </div>
@@ -80,7 +81,7 @@
     <nav class="barra">
 
 
-        <a href="/dashboard.html">
+        <a href="../dashboard.html">
 
             <i class="bi bi-train-front"></i>
 
@@ -107,7 +108,7 @@
         </div>
 
 
-        <a id="enlaceMapaProyecto" href="/pages/mapa.html">
+        <a id="enlaceMapaProyecto" href="../pages/mapa.html">
 
             <i class="bi bi-map"></i>
 
@@ -155,7 +156,7 @@
 
 
             <div class="opciones-usuario">
-<a href="/pages/usuarios.html">
+<a href="../pages/usuarios.html">
                     <i class="bi bi-people"></i>
                     Usuarios y permisos
                 </a>
@@ -197,12 +198,12 @@
 
 
         <img
-        src="/img/LOGOS VERDE/SSALFER.png"
+        src="../img/LOGOS VERDE/SSALFER.png"
         alt="SSALFER">
 
 
         <img
-        src="/img/LOGOS VERDE/NOMBRE_LOGO.png"
+        src="../img/LOGOS VERDE/NOMBRE_LOGO.png"
         alt="Nombre SSALFER">
 
 
@@ -216,7 +217,7 @@
 
 
         <img
-        src="/img/PA_LOGO_VERDE.png"
+        src="../img/PA_LOGO_VERDE.png"
         alt="Procuraduría Agraria">
 
 
@@ -374,19 +375,19 @@
         <div class="tarjeta"><a href="#nucleosAgrarios"><h3>Núcleos vinculados</h3><p id="kpiNucleos">—</p><small>Consultar núcleos del proyecto</small></a></div>
         <div class="tarjeta"><a href="#nucleosAgrarios"><h3>Parcelas / Afectaciones</h3><p id="kpiParcelasAfectaciones">—</p><small>Registros del proyecto</small></a></div>
         <div class="tarjeta"><h3>Superficie afectada</h3><p id="kpiSuperficie">—</p><small id="notaSuperficie">Superficie registrada (ha)</small></div>
-        <div class="tarjeta"><a id="enlacePersonas" href="/pages/persona.html"><h3>Personas</h3><p>Consultar personas participantes</p></a></div>
+        <div class="tarjeta"><a id="enlacePersonas" href="../pages/persona.html"><h3>Personas</h3><p>Consultar personas participantes</p></a></div>
     </section>
     <section class="proyecto-reportes" aria-labelledby="tituloReportesProyecto">
         <h2 id="tituloReportesProyecto">Reportes</h2>
-        <a class="tarjeta" id="enlaceReporteColectivos" href="/pages/reportesColectivos.html"><h3>Destinos colectivos</h3><p>Consultar superficies por destino</p></a>
-        <a class="tarjeta" id="enlaceReporteConvenios" href="/pages/reportesConvenios.html"><h3>Convenios</h3><p>Consultar valores, impactos y cobertura</p></a>
-        <a class="tarjeta" id="enlaceReporteFifonafe" href="/pages/reportesFifonafe.html"><h3>FIFONAFE</h3><p>Consultar cobertura y solicitudes</p></a>
-        <a class="tarjeta" id="enlaceReporteAvance" href="/pages/reporteActividadesPeriodo.html"><h3>Avance por periodo</h3><p>Consultar actividades realizadas</p></a>
+        <a class="tarjeta" id="enlaceReporteColectivos" href="../pages/reportesColectivos.html"><h3>Destinos colectivos</h3><p>Consultar superficies por destino</p></a>
+        <a class="tarjeta" id="enlaceReporteConvenios" href="../pages/reportesConvenios.html"><h3>Convenios</h3><p>Consultar valores, impactos y cobertura</p></a>
+        <a class="tarjeta" id="enlaceReporteFifonafe" href="../pages/reportesFifonafe.html"><h3>FIFONAFE</h3><p>Consultar cobertura y solicitudes</p></a>
+        <a class="tarjeta" id="enlaceReporteAvance" href="../pages/reporteActividadesPeriodo.html"><h3>Avance por periodo</h3><p>Consultar actividades realizadas</p></a>
     </section>
-    <a class="tarjeta proyecto-seguimiento-fifonafe" id="enlaceSeguimientoFifonafe" href="/pages/seguimientoFifonafe.html" data-role="admin operador visualizador"><h3>Seguimiento FIFONAFE</h3><p>Consultar COP, avance, conflictos y oficios</p></a>
+    <a class="tarjeta proyecto-seguimiento-fifonafe" id="enlaceSeguimientoFifonafe" href="../pages/seguimientoFifonafe.html" data-role="admin operador visualizador"><h3>Seguimiento FIFONAFE</h3><p>Consultar COP, avance, conflictos y oficios</p></a>
 </div>
 <section id="datosFinancieros" role="tabpanel" aria-labelledby="tabDatosFinancieros" hidden>
-    <div class="tarjeta"><a id="enlaceEstadoFinanciero" href="/pages/estadoFinanciero.html"><h3>Estado financiero</h3><p>Consultar convenios, avances e indicadores del proyecto</p></a></div>
+    <div class="tarjeta"><a id="enlaceEstadoFinanciero" href="../pages/estadoFinanciero.html"><h3>Estado financiero</h3><p>Consultar convenios, avances e indicadores del proyecto</p></a></div>
 </section>
 
 <!-- =====================================================
@@ -529,29 +530,29 @@
 
 
 
-<script src="/js/env.js"></script>
-<script src="/js/config.js"></script>
-<script src="/js/api/cliente.js"></script>
-<script src="/js/api/auth.js"></script>
-<script src="/js/api/catalogos.js"></script>
-<script src="/js/api/usuarios.js"></script>
-<script src="/js/api/proyectos.js"></script>
-<script src="/js/api/nucleos.js"></script>
-<script src="/js/api/personas.js"></script>
-<script src="/js/api/orv.js"></script>
-<script src="/js/api/padrones.js"></script>
-<script src="/js/api/actividades.js"></script>
-<script src="/js/api/parcelas.js"></script>
-<script src="/js/api/unidadesAgrarias.js"></script>
-<script src="/js/api/afectaciones.js"></script>
-<script src="/js/api/seguimiento.js"></script>
-<script src="/js/api/asambleas.js"></script>
-<script src="/js/api/tramitesRan.js"></script>
-<script src="/js/api/convenios.js"></script>
-<script src="/js/api/fifonafe.js"></script>
-<script src="/js/api/documentos.js"></script>
-<script src="/js/api/indemnizacion.js"></script>
-<script src="/js/api/reportes.js"></script>
+<script src="../js/env.js"></script>
+<script src="../js/config.js"></script>
+<script src="../js/api/cliente.js"></script>
+<script src="../js/api/auth.js"></script>
+<script src="../js/api/catalogos.js"></script>
+<script src="../js/api/usuarios.js"></script>
+<script src="../js/api/proyectos.js"></script>
+<script src="../js/api/nucleos.js"></script>
+<script src="../js/api/personas.js"></script>
+<script src="../js/api/orv.js"></script>
+<script src="../js/api/padrones.js"></script>
+<script src="../js/api/actividades.js"></script>
+<script src="../js/api/parcelas.js"></script>
+<script src="../js/api/unidadesAgrarias.js"></script>
+<script src="../js/api/afectaciones.js"></script>
+<script src="../js/api/seguimiento.js"></script>
+<script src="../js/api/asambleas.js"></script>
+<script src="../js/api/tramitesRan.js"></script>
+<script src="../js/api/convenios.js"></script>
+<script src="../js/api/fifonafe.js"></script>
+<script src="../js/api/documentos.js"></script>
+<script src="../js/api/indemnizacion.js"></script>
+<script src="../js/api/reportes.js"></script>
 
 <script>
 document.addEventListener("DOMContentLoaded", () => {
@@ -560,20 +561,20 @@ document.addEventListener("DOMContentLoaded", () => {
 </script>
 
 
-<script src="/js/utils/formatters.js"></script>
-<script src="/js/utils/ui.js"></script>
-<script src="/js/utils/experiencia.js"></script>
-<script src="/js/utils/navegacion.js"></script>
+<script src="../js/utils/formatters.js"></script>
+<script src="../js/utils/ui.js"></script>
+<script src="../js/utils/experiencia.js"></script>
+<script src="../js/utils/navegacion.js"></script>
 
-<script src="/js/utils/marco.js"></script>
-<script src="/js/dashboard.js"></script>
+<script src="../js/utils/marco.js"></script>
+<script src="../js/dashboard.js"></script>
 
-<script src="/js/utils/gestion.js"></script>
-<script src="/js/utils/usuariosProyecto.js"></script>
-<script src="/js/fichaProyecto.js"></script>
+<script src="../js/utils/gestion.js"></script>
+<script src="../js/utils/usuariosProyecto.js"></script>
+<script src="../js/fichaProyecto.js"></script>
 
 
-<script src="/js/asignacionesUsuarios.js"></script>
+<script src="../js/asignacionesUsuarios.js"></script>
 </body>
 
 </html>

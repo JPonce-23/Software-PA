@@ -1,22 +1,23 @@
 <!DOCTYPE html>
 <html data-role="admin" lang="es">
 <head>
-    <script src="/js/utils/permisos.js"></script>
-    <script src="/js/utils/proteccion.js"></script>
+    <script src="../js/utils/rutas.js"></script>
+    <script src="../js/utils/permisos.js"></script>
+    <script src="../js/utils/proteccion.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Administración de usuarios | SSALFER</title>
 
-    <link rel="stylesheet" href="/styles/dashboard.css">
+    <link rel="stylesheet" href="../styles/dashboard.css">
 
-    <link rel="stylesheet" href="/styles/shared.css">
-    <link rel="stylesheet" href="/styles/usuarios.css">
-    <link rel="stylesheet" href="/js/vendor/bootstrap-icons-1.13.1/bootstrap-icons.css">
-    <link rel="icon" type="image/png" href="/img/LOGOS VERDE/IMAGOTIPO.png">
-<link rel="stylesheet" href="/styles/gestion.css">
-<link rel="stylesheet" href="/styles/marco.css">
-<link rel="stylesheet" href="/styles/tablasScroll.css">
-<script defer src="/js/utils/tablasScroll.js"></script>
+    <link rel="stylesheet" href="../styles/shared.css">
+    <link rel="stylesheet" href="../styles/usuarios.css">
+    <link rel="stylesheet" href="../js/vendor/bootstrap-icons-1.13.1/bootstrap-icons.css">
+    <link rel="icon" type="image/png" href="../img/LOGOS VERDE/IMAGOTIPO.png">
+<link rel="stylesheet" href="../styles/gestion.css">
+<link rel="stylesheet" href="../styles/marco.css">
+<link rel="stylesheet" href="../styles/tablasScroll.css">
+<script defer src="../js/utils/tablasScroll.js"></script>
 </head>
 <body>
 
@@ -24,7 +25,7 @@
 
 
         <div class="logo-aside">
-            <img src="/img/LOGOS VERDE/IMAGOTIPO.png" alt="Logo SSALFER">
+            <img src="../img/LOGOS VERDE/IMAGOTIPO.png" alt="Logo SSALFER">
         </div>
 
         <div class="bienvenida">
@@ -33,7 +34,7 @@
         </div>
 
         <nav class="barra">
-            <a href="/dashboard.html">
+            <a href="../dashboard.html">
                 <i class="bi bi-train-front"></i>
                 <span>Todos los proyectos</span>
             </a>
@@ -41,7 +42,7 @@
             <div class="proyectos">
                 <h4>Proyectos</h4>
                 <div class="proyectos-lista-dinamica" id="proyectosLista"></div>
-                <a href="/pages/nuevoProyecto.html">
+                <a href="../pages/nuevoProyecto.html">
                     <i class="bi bi-plus-circle"></i>
                     <span>Nuevo proyecto</span>
                 </a>
@@ -50,17 +51,17 @@
             <div class="proyectos">
                 <h4>Administración</h4>
 
-                <a href="/pages/usuarios.html" class="activo">
+                <a href="../pages/usuarios.html" class="activo">
                     <i class="bi bi-people"></i>
                     <span>Usuarios</span>
                 </a>
 
-                <a href="/pages/catalogosOperativos.html">
+                <a href="../pages/catalogosOperativos.html">
                     <i class="bi bi-list-check"></i>
                     <span>Catálogos operativos</span>
                 </a>
 
-                <a href="/pages/auditoria.html">
+                <a href="../pages/auditoria.html">
                     <i class="bi bi-journal-text"></i>
                     <span>Auditoría</span>
                 </a>
@@ -74,7 +75,7 @@
                 </button>
 
                 <div class="opciones-usuario">
-                    <a href="/dashboard.html">
+                    <a href="../dashboard.html">
                         <i class="bi bi-house"></i>
                         Dashboard
                     </a>
@@ -90,8 +91,8 @@
 
     <header class="header">
         <div class="logo-ssalfer">
-            <img src="/img/LOGOS VERDE/SSALFER.png" alt="SSALFER">
-            <img src="/img/LOGOS VERDE/NOMBRE_LOGO.png" alt="Nombre SSALFER">
+            <img src="../img/LOGOS VERDE/SSALFER.png" alt="SSALFER">
+            <img src="../img/LOGOS VERDE/NOMBRE_LOGO.png" alt="Nombre SSALFER">
         </div>
 
         <a
@@ -101,13 +102,13 @@
             rel="noopener noreferrer"
             aria-label="Procuraduría Agraria"
         >
-            <img src="/img/PA_LOGO_VERDE.png" alt="Procuraduría Agraria">
+            <img src="../img/PA_LOGO_VERDE.png" alt="Procuraduría Agraria">
         </a>
     </header>
 
     <main class="contenedor usuarios-contenedor">
         <nav class="migas" aria-label="Breadcrumb">
-            <a href="/dashboard.html">Proyectos</a>
+            <a href="../dashboard.html">Proyectos</a>
             <i class="bi bi-chevron-right"></i>
             <span>Administración de usuarios</span>
         </nav>
@@ -333,20 +334,20 @@
         </section>
     </div>
 
-    <script src="/js/env.js"></script>
-    <script src="/js/config.js"></script>
-    <script src="/js/api/cliente.js"></script>
-    <script src="/js/api/auth.js"></script>
-    <script src="/js/api/proyectos.js"></script>
-    <script src="/js/api/usuarios.js"></script>
-    <script src="/js/utils/formatters.js"></script>
-    <script src="/js/utils/ui.js"></script>
-<script src="/js/utils/experiencia.js"></script>
-<script src="/js/utils/navegacion.js"></script>
-    <script src="/js/utils/marco.js"></script>
-<script src="/js/dashboard.js"></script>
-    <script src="/js/usuarios.js"></script>
-<script src="/js/utils/gestion.js"></script>
-<script src="/js/asignacionesUsuarios.js"></script>
+    <script src="../js/env.js"></script>
+    <script src="../js/config.js"></script>
+    <script src="../js/api/cliente.js"></script>
+    <script src="../js/api/auth.js"></script>
+    <script src="../js/api/proyectos.js"></script>
+    <script src="../js/api/usuarios.js"></script>
+    <script src="../js/utils/formatters.js"></script>
+    <script src="../js/utils/ui.js"></script>
+<script src="../js/utils/experiencia.js"></script>
+<script src="../js/utils/navegacion.js"></script>
+    <script src="../js/utils/marco.js"></script>
+<script src="../js/dashboard.js"></script>
+    <script src="../js/usuarios.js"></script>
+<script src="../js/utils/gestion.js"></script>
+<script src="../js/asignacionesUsuarios.js"></script>
 </body>
 </html>

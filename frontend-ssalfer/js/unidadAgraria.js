@@ -101,7 +101,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     function configurarNavegacion() {
         if (elementos.enlaceNucleo) {
             elementos.enlaceNucleo.href =
-                `/pages/nucleoAgrario.html?id_proyecto_nucleo=${encodeURIComponent(
+                `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}nucleoAgrario.html?id_proyecto_nucleo=${encodeURIComponent(
                     idProyectoNucleo
                 )}`;
         }
@@ -422,7 +422,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     function urlUnidad(id) {
         const url =
             new URL(
-                "/pages/unidadAgraria.html",
+                (window.SSALFER_RUTAS?.url("/pages/unidadAgraria.html") ?? "/pages/unidadAgraria.html"),
                 window.location.origin
             );
 

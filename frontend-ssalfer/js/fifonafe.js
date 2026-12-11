@@ -14,7 +14,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     ) {
         await window.SSALFER_UI.verDatos("No se pudo abrir la pantalla", { "Mensaje": "Abre este registro desde la ficha de su proyecto o núcleo." });
 
-        window.location.href = "/dashboard.html";
+        window.location.href = (window.SSALFER_RUTAS?.url("/dashboard.html") ?? "/dashboard.html");
         return;
     }
 
@@ -23,7 +23,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                         ELEMENTOS
     ====================================================== */
 
-    document.querySelectorAll('.migas a[href="#"], .breadcrumb a[href="#"]').forEach(a => { if (a.textContent.trim() === "Núcleo agrario") a.href = `/pages/nucleoAgrario.html?id_proyecto_nucleo=${idProyectoNucleo}`; });
+    document.querySelectorAll('.migas a[href="#"], .breadcrumb a[href="#"]').forEach(a => { if (a.textContent.trim() === "Núcleo agrario") a.href = `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}nucleoAgrario.html?id_proyecto_nucleo=${idProyectoNucleo}`; });
 
     const elementos = {
         btnVolver:
@@ -320,7 +320,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             }
 
             window.location.href =
-                `/pages/fichaFifonafe.html?id_fifonafe=${encodeURIComponent(
+                `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}fichaFifonafe.html?id_fifonafe=${encodeURIComponent(
                     boton.dataset.idFifonafe
                 )}&id_proyecto_nucleo=${encodeURIComponent(
                     idProyectoNucleo
@@ -689,7 +689,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     elementos.btnVolver?.addEventListener("click", () => {
         window.location.href =
-            `/pages/nucleoAgrario.html?id_proyecto_nucleo=${encodeURIComponent(
+            `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}nucleoAgrario.html?id_proyecto_nucleo=${encodeURIComponent(
                 idProyectoNucleo
             )}`;
     });

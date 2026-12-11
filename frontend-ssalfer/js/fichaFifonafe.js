@@ -23,7 +23,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     ) {
         await window.SSALFER_UI.verDatos("No se pudo abrir la pantalla", { "Mensaje": "Abre este registro desde la ficha de su proyecto o núcleo." });
 
-        window.location.href = "/dashboard.html";
+        window.location.href = (window.SSALFER_RUTAS?.url("/dashboard.html") ?? "/dashboard.html");
         return;
     }
 
@@ -441,7 +441,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
 
         window.location.href =
-            `/pages/detalleAfectacion.html?id=${encodeURIComponent(idAfectacion)}`;
+            `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}detalleAfectacion.html?id=${encodeURIComponent(idAfectacion)}`;
     });
 
 
@@ -1058,7 +1058,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             "click",
             () => {
                 window.location.href =
-                    `/pages/fifonafe.html?id_proyecto_nucleo=${encodeURIComponent(
+                    `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}fifonafe.html?id_proyecto_nucleo=${encodeURIComponent(
                         idProyectoNucleo
                     )}`;
             }

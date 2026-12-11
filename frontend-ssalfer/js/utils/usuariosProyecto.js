@@ -20,7 +20,7 @@
             }else{
                 const id=Number(new URLSearchParams(location.search).get('id'));if(!id)return;
                 const s=document.createElement('section');s.className='ssalfer-gestion-seccion';s.innerHTML=`<h2>Administrar proyecto</h2><p>Completar un proyecto requiere una función que aún no está disponible. La fecha de fin no cambia su estado.</p>${g.boton('Dar de baja proyecto','baja-proyecto')}`;document.querySelector('main').appendChild(s);
-                s.querySelector('button').onclick=async event=>{const b=event.currentTarget;b.disabled=true;try{if(await g.baja('este proyecto. Dejará de aparecer en las listas activas y sus núcleos y asignaciones no darán acceso operativo al proyecto; el historial se conserva',motivo=>window.ProyectosAPI.eliminar(id,motivo)))location.href='/dashboard.html';}finally{b.disabled=false;}};
+                s.querySelector('button').onclick=async event=>{const b=event.currentTarget;b.disabled=true;try{if(await g.baja('este proyecto. Dejará de aparecer en las listas activas y sus núcleos y asignaciones no darán acceso operativo al proyecto; el historial se conserva',motivo=>window.ProyectosAPI.eliminar(id,motivo)))location.href=(window.SSALFER_RUTAS?.url('/dashboard.html') ?? '/dashboard.html');}finally{b.disabled=false;}};
             }
         }catch(error){window.ClienteAPI.mostrarErrorAPI(error);}
     });

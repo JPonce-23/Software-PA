@@ -2,8 +2,9 @@
 <html data-role="admin operador visualizador geografo" lang="es">
 
 <head>
-    <script src="/js/utils/permisos.js"></script>
-    <script src="/js/utils/proteccion.js"></script>
+    <script src="../js/utils/rutas.js"></script>
+    <script src="../js/utils/permisos.js"></script>
+    <script src="../js/utils/proteccion.js"></script>
 
     <meta charset="UTF-8">
 
@@ -16,34 +17,34 @@
 
     <link
         rel="stylesheet"
-        href="/styles/dashboard.css"
+        href="../styles/dashboard.css"
     >
 
     <link
         rel="stylesheet"
-        href="/styles/mapa.css"
+        href="../styles/mapa.css"
     >
 
     <link
         rel="stylesheet"
-        href="/js/vendor/bootstrap-icons-1.13.1/bootstrap-icons.css"
+        href="../js/vendor/bootstrap-icons-1.13.1/bootstrap-icons.css"
     >
 
     <link
         rel="stylesheet"
-        href="/js/vendor/leaflet-1.9.4/leaflet.css"
+        href="../js/vendor/leaflet-1.9.4/leaflet.css"
     >
 
     <link
         rel="icon"
         type="image/png"
         sizes="40x40"
-        href="/img/LOGOS VERDE/IMAGOTIPO.png"
+        href="../img/LOGOS VERDE/IMAGOTIPO.png"
     >
 
-<link rel="stylesheet" href="/styles/marco.css">
-<link rel="stylesheet" href="/styles/tablasScroll.css">
-<script defer src="/js/utils/tablasScroll.js"></script>
+<link rel="stylesheet" href="../styles/marco.css">
+<link rel="stylesheet" href="../styles/tablasScroll.css">
+<script defer src="../js/utils/tablasScroll.js"></script>
 </head>
 
 
@@ -62,7 +63,7 @@
         <div class="logo-aside">
 
             <img
-                src="/img/LOGOS VERDE/IMAGOTIPO.png"
+                src="../img/LOGOS VERDE/IMAGOTIPO.png"
                 alt="Logo SSALFER"
             >
 
@@ -85,7 +86,7 @@
 
             <!-- TODOS LOS PROYECTOS -->
 
-            <a href="/dashboard.html">
+            <a href="../dashboard.html">
 
                 <i class="bi bi-train-front"></i>
 
@@ -110,7 +111,7 @@
                 ></div>
 
 
-                <a href="/pages/nuevoProyecto.html">
+                <a href="../pages/nuevoProyecto.html">
 
                     <i class="bi bi-plus-circle"></i>
 
@@ -134,17 +135,17 @@
                     Administración
                 </h4>
 
-                <a href="/pages/usuarios.html">
+                <a href="../pages/usuarios.html">
                     <i class="bi bi-people"></i>
                     <span>Usuarios</span>
                 </a>
 
-                <a href="/pages/catalogosOperativos.html">
+                <a href="../pages/catalogosOperativos.html">
                     <i class="bi bi-list-check"></i>
                     <span>Catálogos operativos</span>
                 </a>
 
-                <a href="/pages/auditoria.html">
+                <a href="../pages/auditoria.html">
                     <i class="bi bi-journal-text"></i>
                     <span>Auditoría</span>
                 </a>
@@ -155,7 +156,7 @@
             <!-- MAPA -->
 
             <a
-                href="/pages/mapa.html"
+                href="../pages/mapa.html"
                 class="activo"
                 aria-current="page"
             >
@@ -192,7 +193,7 @@
 
                 <div class="opciones-usuario">
 
-                    <a href="/pages/usuarios.html">
+                    <a href="../pages/usuarios.html">
 
                         <i class="bi bi-people"></i>
 
@@ -231,12 +232,12 @@
         <div class="logo-ssalfer">
 
             <img
-                src="/img/LOGOS VERDE/SSALFER.png"
+                src="../img/LOGOS VERDE/SSALFER.png"
                 alt="SSALFER"
             >
 
             <img
-                src="/img/LOGOS VERDE/NOMBRE_LOGO.png"
+                src="../img/LOGOS VERDE/NOMBRE_LOGO.png"
                 alt="Nombre SSALFER"
             >
 
@@ -252,7 +253,7 @@
         >
 
             <img
-                src="/img/PA_LOGO_VERDE.png"
+                src="../img/PA_LOGO_VERDE.png"
                 alt="Procuraduría Agraria"
             >
 
@@ -693,12 +694,12 @@
                             SCRIPTS
     ====================================================== -->
 
-    <script src="/js/env.js"></script>
-    <script src="/js/config.js"></script>
+    <script src="../js/env.js"></script>
+    <script src="../js/config.js"></script>
 
-    <script src="/js/api/cliente.js"></script>
-    <script src="/js/api/auth.js"></script>
-    <script src="/js/api/proyectos.js"></script>
+    <script src="../js/api/cliente.js"></script>
+    <script src="../js/api/auth.js"></script>
+    <script src="../js/api/proyectos.js"></script>
 
     <script>
         document.addEventListener("DOMContentLoaded", () => {
@@ -711,17 +712,17 @@
         colapsado del menú y navegación común. Su bloque de dashboard no se
         ejecuta porque esta página no contiene listaProyectosDashboard.
     -->
-    <script src="/js/utils/marco.js"></script>
-<script src="/js/dashboard.js"></script>
+    <script src="../js/utils/marco.js"></script>
+<script src="../js/dashboard.js"></script>
 
     <script
-        src="/js/vendor/leaflet-1.9.4/leaflet.js"
+        src="../js/vendor/leaflet-1.9.4/leaflet.js"
     ></script>
 
     <!-- Se implementará en la siguiente etapa -->
-    <script src="/js/api/geoespacial.js"></script>
-<script src="/js/utils/mapaConciliacion.js"></script>
-<script src="/js/mapa.js"></script>
+    <script src="../js/api/geoespacial.js"></script>
+<script src="../js/utils/mapaConciliacion.js"></script>
+<script src="../js/mapa.js"></script>
 
 </body>
 

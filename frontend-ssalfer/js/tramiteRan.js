@@ -773,7 +773,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                         await window.SSALFER_UI.verDatos("Trámite registrado", { "Mensaje": "El trámite fue creado, pero faltan eventos por guardar. Puedes completarlos desde su ficha." });
 
                         window.location.href =
-                            `/pages/fichaRan.html?id_tramite_ran=${encodeURIComponent(
+                            `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}fichaRan.html?id_tramite_ran=${encodeURIComponent(
                                 tramiteCreado.id_tramite_ran
                             )}`;
 
@@ -784,7 +784,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                 await window.SSALFER_UI.verDatos("Registro guardado", { "Mensaje": "El trámite ante el RAN se guardó correctamente." });
 
                 window.location.href =
-                    `/pages/fichaRan.html?id_tramite_ran=${encodeURIComponent(
+                    `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}fichaRan.html?id_tramite_ran=${encodeURIComponent(
                         tramiteCreado.id_tramite_ran
                     )}`;
 
@@ -807,10 +807,10 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     function volver() {
         const nucleo = numeroParametro("id_proyecto_nucleo");
-        let destino = nucleo ? `/pages/nucleoAgrario.html?id_proyecto_nucleo=${nucleo}` : "/dashboard.html";
-        if (objetivo?.tipo === "convenio") destino = `/pages/fichaConvenio.html?id_convenio=${objetivo.id}`;
-        if (objetivo?.tipo === "asamblea" && nucleo) destino = `/pages/asamblea.html?id_proyecto_nucleo=${nucleo}`;
-        if (objetivo?.tipo === "orv" && nucleo) destino = `/pages/orv.html?id_proyecto_nucleo=${nucleo}`;
+        let destino = nucleo ? `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}nucleoAgrario.html?id_proyecto_nucleo=${nucleo}` : (window.SSALFER_RUTAS?.url("/dashboard.html") ?? "/dashboard.html");
+        if (objetivo?.tipo === "convenio") destino = `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}fichaConvenio.html?id_convenio=${objetivo.id}`;
+        if (objetivo?.tipo === "asamblea" && nucleo) destino = `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}asamblea.html?id_proyecto_nucleo=${nucleo}`;
+        if (objetivo?.tipo === "orv" && nucleo) destino = `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}orv.html?id_proyecto_nucleo=${nucleo}`;
         window.location.href = destino;
     }
 

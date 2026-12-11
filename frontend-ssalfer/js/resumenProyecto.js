@@ -40,21 +40,21 @@ document.addEventListener('DOMContentLoaded', async () => {
     function enlaceSeguimiento(id, ambito) {
         const params = new URLSearchParams({id_proyecto: id, origen: 'resumen'});
         if(ambito) params.set('ambito', ambito);
-        return `/pages/seguimientoFifonafe.html?${params}`;
+        return `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}seguimientoFifonafe.html?${params}`;
     }
     function enlazarTarjetas() {
         const proyecto = $('rpProyecto').value;
         const id = encodeURIComponent(proyecto);
         const cards = [...$('rpContenido').querySelectorAll('article')];
         const targets = [
-            [`/pages/fichaProyecto.html?id=${id}#nucleosAgrarios`],
+            [`${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}fichaProyecto.html?id=${id}#nucleosAgrarios`],
             [null,'parcelas'], [null,'afectaciones'],
-            [`/pages/reportesColectivos.html?id_proyecto=${id}`],
+            [`${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}reportesColectivos.html?id_proyecto=${id}`],
             [null,'convocatorias'], [null,'sensibilizacion'], [null,'caminamiento'], [null,'asambleas'],
             [enlaceSeguimiento(proyecto, 'individual')],
             [enlaceSeguimiento(proyecto, 'colectivo')],
-            [`/pages/reportesConvenios.html?id_proyecto=${id}`],
-            [`/pages/reportesConvenios.html?id_proyecto=${id}`]
+            [`${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}reportesConvenios.html?id_proyecto=${id}`],
+            [`${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}reportesConvenios.html?id_proyecto=${id}`]
         ];
         cards.forEach((card,i) => {
             const [url,scope] = targets[i];
@@ -90,7 +90,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const activity=['sensibilizacion','caminamiento','asambleas','convocatorias'].includes(scope);
                 const color=scope==='pagos'?(n.realizados>0?'verde':'pendiente'):activity?(n.realizados===n.total?'verde':n.pendientes>0?'pendiente':'azul'):'azul';
                 const label=scope==='pagos'?(n.realizados>0?'Con pagos registrados':'Sin pagos registrados'):activity?`${n.realizados} de ${n.total} realizados · ${n.pendientes} pendientes`:`${n.total} registros disponibles`;
-                return `<a class="rp-origen-${color}" href="/pages/${pages[scope]}.html?id_proyecto_nucleo=${encodeURIComponent(n.id_proyecto_nucleo)}${['sensibilizacion','caminamiento'].includes(scope)?'&tipo_actividad='+scope:''}">${escape(n.nombre_nucleo)}<small>${escape(label)}</small></a>`;}).join('')||'<p>No hay núcleos con registros disponibles para esta consulta.</p>';
+                return `<a class="rp-origen-${color}" href="${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}${pages[scope]}.html?id_proyecto_nucleo=${encodeURIComponent(n.id_proyecto_nucleo)}${['sensibilizacion','caminamiento'].includes(scope)?'&tipo_actividad='+scope:''}">${escape(n.nombre_nucleo)}<small>${escape(label)}</small></a>`;}).join('')||'<p>No hay núcleos con registros disponibles para esta consulta.</p>';
         }catch(err){if(consulta===consultaOrigen&&actual===revision&&dialog.open)dialog.querySelector('.rp-opciones').textContent=err.mensaje||err.message;}
     }
     async function load() {
@@ -100,7 +100,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         $('rpContenido').setAttribute('aria-busy', String(Boolean(id)));
         $('rpFicha').hidden = $('rpSeguimiento').hidden = !id;
         if(id) {
-            $('rpFicha').href = `/pages/fichaProyecto.html?id=${encodeURIComponent(id)}`;
+            $('rpFicha').href = `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}fichaProyecto.html?id=${encodeURIComponent(id)}`;
             $('rpSeguimiento').href = enlaceSeguimiento(id);
         }
         $('rpEstado').textContent = id ? 'Consultando el resumen del proyecto…' : 'Selecciona un proyecto para ver su resumen.';

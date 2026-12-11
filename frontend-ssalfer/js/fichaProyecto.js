@@ -200,41 +200,41 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         if (elementos.enlaceEstadoFinanciero) {
             elementos.enlaceEstadoFinanciero.href =
-                `/pages/estadoFinanciero.html?id_proyecto=${encodeURIComponent(
+                `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}estadoFinanciero.html?id_proyecto=${encodeURIComponent(
                     idProyecto
                 )}`;
         }
 
         if (elementos.enlacePersonas) {
             elementos.enlacePersonas.href =
-                `/pages/persona.html?id_proyecto=${encodeURIComponent(
+                `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}persona.html?id_proyecto=${encodeURIComponent(
                     idProyecto
                 )}`;
         }
 
         const seguimiento = document.getElementById("enlaceSeguimientoFifonafe");
-        if (seguimiento) seguimiento.href = `/pages/seguimientoFifonafe.html?id_proyecto=${encodeURIComponent(idProyecto)}`;
+        if (seguimiento) seguimiento.href = `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}seguimientoFifonafe.html?id_proyecto=${encodeURIComponent(idProyecto)}`;
         const enlaceColectivos = document.getElementById("enlaceReporteColectivos");
-        if (enlaceColectivos) enlaceColectivos.href = `/pages/reportesColectivos.html?id_proyecto=${encodeURIComponent(idProyecto)}`;
+        if (enlaceColectivos) enlaceColectivos.href = `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}reportesColectivos.html?id_proyecto=${encodeURIComponent(idProyecto)}`;
         if (elementos.enlaceReporteConvenios) {
             elementos.enlaceReporteConvenios.href =
-                `/pages/reportesConvenios.html?id_proyecto=${encodeURIComponent(idProyecto)}`;
+                `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}reportesConvenios.html?id_proyecto=${encodeURIComponent(idProyecto)}`;
         }
 
         if (elementos.enlaceReporteFifonafe) {
             elementos.enlaceReporteFifonafe.href =
-                `/pages/reportesFifonafe.html?id_proyecto=${encodeURIComponent(idProyecto)}`;
+                `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}reportesFifonafe.html?id_proyecto=${encodeURIComponent(idProyecto)}`;
         }
 
         if (elementos.enlaceReporteAvance) {
             elementos.enlaceReporteAvance.href =
-                `/pages/reporteActividadesPeriodo.html?id_proyecto=${encodeURIComponent(idProyecto)}`;
+                `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}reporteActividadesPeriodo.html?id_proyecto=${encodeURIComponent(idProyecto)}`;
         }
 
 
         if (elementos.enlaceGestionGeoespacial) {
             elementos.enlaceGestionGeoespacial.href =
-                `/pages/gestionGeoespacial.html?id_proyecto=${encodeURIComponent(
+                `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}gestionGeoespacial.html?id_proyecto=${encodeURIComponent(
                     idProyecto
                 )}`;
         }
@@ -252,7 +252,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         tarjeta.className = "tarjeta-nucleo";
 
         tarjeta.href =
-            `/pages/nucleoAgrario.html?id_proyecto_nucleo=${encodeURIComponent(
+            `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}nucleoAgrario.html?id_proyecto_nucleo=${encodeURIComponent(
                 nucleo.id_proyecto_nucleo
             )}`;
 

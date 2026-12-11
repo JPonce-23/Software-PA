@@ -2822,7 +2822,7 @@ document.addEventListener("DOMContentLoaded", () => {
             agregarDatoDetalle('Proyecto',nombreProyecto(proyecto));
             agregarDatoDetalle('Estado','Geometría vigente confirmada');
             agregarDatoDetalle('Superficie administrativa','La geometría no modifica las superficies registradas.');
-            configurarEnlaceDetalle(`/pages/gestionGeoespacial.html?id_proyecto=${idProyecto}`,'Consultar cartografía');return;
+            configurarEnlaceDetalle(`${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}gestionGeoespacial.html?id_proyecto=${idProyecto}`,'Consultar cartografía');return;
         }
 
         if (
@@ -2931,7 +2931,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
             configurarEnlaceDetalle(
-                `/pages/fichaProyecto.html?id=${encodeURIComponent(
+                `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}fichaProyecto.html?id=${encodeURIComponent(
                     idProyecto
                 )}`,
                 "Ver información del proyecto"
@@ -3141,7 +3141,7 @@ document.addEventListener("DOMContentLoaded", () => {
             ) {
 
                 configurarEnlaceDetalle(
-                    `/pages/nucleoAgrario.html?id_proyecto_nucleo=${encodeURIComponent(
+                    `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}nucleoAgrario.html?id_proyecto_nucleo=${encodeURIComponent(
                         asociacion
                             .id_proyecto_nucleo
                     )}&id_proyecto=${encodeURIComponent(
@@ -3309,7 +3309,7 @@ document.addEventListener("DOMContentLoaded", () => {
             ) {
 
                 configurarEnlaceDetalle(
-                    `/pages/nucleoAgrario.html?id_proyecto_nucleo=${encodeURIComponent(
+                    `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}nucleoAgrario.html?id_proyecto_nucleo=${encodeURIComponent(
                         asociacion
                             .id_proyecto_nucleo
                     )}&id_proyecto=${encodeURIComponent(
@@ -3576,7 +3576,7 @@ document.addEventListener("DOMContentLoaded", () => {
         ) {
 
             elementos.enlaceFichaProyecto.href =
-                `/pages/fichaProyecto.html?id=${encodeURIComponent(
+                `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}fichaProyecto.html?id=${encodeURIComponent(
                     proyecto.id_proyecto
                 )}`;
 
@@ -3594,7 +3594,7 @@ document.addEventListener("DOMContentLoaded", () => {
             elementos
                 .enlaceGestionGeoespacial
                 .href =
-                `/pages/gestionGeoespacial.html?id_proyecto=${encodeURIComponent(
+                `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}gestionGeoespacial.html?id_proyecto=${encodeURIComponent(
                     proyecto.id_proyecto
                 )}`;
 
@@ -3760,7 +3760,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     const aviso=document.createElement('p');aviso.id='avisoPrevisualizacionGis';aviso.className='gis-aviso-temporal';
                     aviso.textContent=`${vistaGis.inactiva?"Importación dada de baja · Consulta histórica de sólo lectura. ":""}Previsualización de coincidencias: ${vistaGis.geo.features.length} geometrías. Sin coincidencia: ${vistaGis.sin}. Varias coincidencias por decidir: ${vistaGis.ambiguos}. Esta vista no confirma ni reemplaza geometrías vigentes.`;
                     if(vistaGis.fallidos)aviso.textContent+=` No se pudieron mostrar ${vistaGis.fallidos} geometrías; vuelve a consultar la carga.`;
-                    const quitar=document.createElement('a');quitar.href=`/pages/mapa.html?id_proyecto=${proyecto.id_proyecto}`;quitar.textContent=' Volver al mapa vigente';aviso.append(quitar);document.querySelector('main').prepend(aviso);
+                    const quitar=document.createElement('a');quitar.href=`${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}mapa.html?id_proyecto=${proyecto.id_proyecto}`;quitar.textContent=' Volver al mapa vigente';aviso.append(quitar);document.querySelector('main').prepend(aviso);
                 }
             }catch(error){if(cargaActual!==tokenCarga)return;errores.push(error.message||'No se pudo consultar la previsualización de coincidencias.');}
         }

@@ -160,7 +160,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         const enlaceProyecto = document.getElementById("enlaceProyecto");
         enlaceProyecto.textContent = proyecto.nombre_proyecto;
-        enlaceProyecto.href = `/pages/fichaProyecto.html?id=${encodeURIComponent(idProyecto)}`;
+        enlaceProyecto.href = `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}fichaProyecto.html?id=${encodeURIComponent(idProyecto)}`;
 
     } catch (error) {
 
@@ -327,7 +327,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             cuerpo.innerHTML = filas.map(fila => `
                 <tr>
                     <td>
-                        <a class="ssalfer-link" href="/pages/fichaConvenio.html?id_convenio=${encodeURIComponent(fila.id_convenio)}">
+                        <a class="ssalfer-link" href="${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}fichaConvenio.html?id_convenio=${encodeURIComponent(fila.id_convenio)}">
                             ${window.SSALFER_UI.escaparHTML(referencias.get(Number(fila.id_convenio)) || "Convenio · Referencia no disponible")}
                         </a>
                     </td>

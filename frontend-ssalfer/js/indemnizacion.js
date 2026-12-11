@@ -910,7 +910,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             "click",
             () => {
                 window.location.href =
-                    `/pages/detalleAfectacion.html?id=${encodeURIComponent(
+                    `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}detalleAfectacion.html?id=${encodeURIComponent(
                         idAfectacion
                     )}`;
             }

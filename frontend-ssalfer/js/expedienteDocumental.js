@@ -1584,7 +1584,7 @@ async function cargarCatalogos() {
             "click",
             () => {
 
-                window.location.href = idNucleo ? `/pages/nucleoAgrario.html?id_proyecto_nucleo=${encodeURIComponent(idNucleo)}` : "/dashboard.html";
+                window.location.href = idNucleo ? `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}nucleoAgrario.html?id_proyecto_nucleo=${encodeURIComponent(idNucleo)}` : (window.SSALFER_RUTAS?.url("/dashboard.html") ?? "/dashboard.html");
 
             }
         );

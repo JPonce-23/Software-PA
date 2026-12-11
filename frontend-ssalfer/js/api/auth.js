@@ -75,7 +75,7 @@
         control.setAttribute('aria-busy', 'true');
         try {
             await logout();
-            window.location.href = '/Index.html';
+            window.location.href = (window.SSALFER_RUTAS?.url('/Index.html') ?? '/Index.html');
         } catch (error) {
             if (error.status === 401) invalidarSesion();
             else window.ClienteAPI.mostrarErrorAPI(new Error('No se pudo cerrar la sesión. Intenta nuevamente.'));

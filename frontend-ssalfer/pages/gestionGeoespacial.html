@@ -2,8 +2,9 @@
 <html data-role="admin geografo" lang="es">
 
 <head>
-    <script src="/js/utils/permisos.js"></script>
-    <script src="/js/utils/proteccion.js"></script>
+    <script src="../js/utils/rutas.js"></script>
+    <script src="../js/utils/permisos.js"></script>
+    <script src="../js/utils/proteccion.js"></script>
 
     <meta charset="UTF-8">
 
@@ -19,7 +20,7 @@
 
     <link
         rel="stylesheet"
-        href="/styles/dashboard.css"
+        href="../styles/dashboard.css"
     >
 
 
@@ -27,7 +28,7 @@
 
     <link
         rel="stylesheet"
-        href="/styles/gestionGeoespacial.css"
+        href="../styles/gestionGeoespacial.css"
     >
 
 
@@ -35,7 +36,7 @@
 
     <link
         rel="stylesheet"
-        href="/js/vendor/bootstrap-icons-1.13.1/bootstrap-icons.css"
+        href="../js/vendor/bootstrap-icons-1.13.1/bootstrap-icons.css"
     >
 
 
@@ -45,16 +46,16 @@
         rel="icon"
         type="image/png"
         sizes="40x40"
-        href="/img/LOGOS VERDE/IMAGOTIPO.png"
+        href="../img/LOGOS VERDE/IMAGOTIPO.png"
     >
 
-<link rel="stylesheet" href="/styles/shared.css">
-<link rel="stylesheet" href="/styles/marco.css">
-<link rel="stylesheet" href="/styles/gestion.css">
-<link rel="stylesheet" href="/js/vendor/leaflet-1.9.4/leaflet.css">
-<link rel="stylesheet" href="/styles/conciliacionGeoespacial.css">
-<link rel="stylesheet" href="/styles/tablasScroll.css">
-<script defer src="/js/utils/tablasScroll.js"></script>
+<link rel="stylesheet" href="../styles/shared.css">
+<link rel="stylesheet" href="../styles/marco.css">
+<link rel="stylesheet" href="../styles/gestion.css">
+<link rel="stylesheet" href="../js/vendor/leaflet-1.9.4/leaflet.css">
+<link rel="stylesheet" href="../styles/conciliacionGeoespacial.css">
+<link rel="stylesheet" href="../styles/tablasScroll.css">
+<script defer src="../js/utils/tablasScroll.js"></script>
 </head>
 
 
@@ -73,7 +74,7 @@
         <div class="logo-aside">
 
             <img
-                src="/img/LOGOS VERDE/IMAGOTIPO.png"
+                src="../img/LOGOS VERDE/IMAGOTIPO.png"
                 alt="Logo SSALFER"
             >
 
@@ -98,7 +99,7 @@
 
             <!-- TODOS LOS PROYECTOS -->
 
-            <a href="/dashboard.html">
+            <a href="../dashboard.html">
 
                 <i class="bi bi-train-front"></i>
 
@@ -124,7 +125,7 @@
                 ></div>
 
 
-                <a href="/pages/nuevoProyecto.html">
+                <a href="../pages/nuevoProyecto.html">
 
                     <i class="bi bi-plus-circle"></i>
 
@@ -149,7 +150,7 @@
                 </h4>
 
 
-                <a href="/pages/usuarios.html">
+                <a href="../pages/usuarios.html">
 
                     <i class="bi bi-people"></i>
 
@@ -160,7 +161,7 @@
                 </a>
 
 
-                <a href="/pages/catalogosOperativos.html">
+                <a href="../pages/catalogosOperativos.html">
 
                     <i class="bi bi-list-check"></i>
 
@@ -171,7 +172,7 @@
                 </a>
 
 
-                <a href="/pages/auditoria.html">
+                <a href="../pages/auditoria.html">
 
                     <i class="bi bi-journal-text"></i>
 
@@ -193,7 +194,7 @@
                 </h4>
 
 
-                <a href="/pages/mapa.html">
+                <a href="../pages/mapa.html">
 
                     <i class="bi bi-map"></i>
 
@@ -205,7 +206,7 @@
 
 
                 <a
-                    href="/pages/gestionGeoespacial.html"
+                    href="../pages/gestionGeoespacial.html"
                     class="activo"
                     aria-current="page"
                 >
@@ -244,7 +245,7 @@
 
                 <div class="opciones-usuario">
 
-                    <a href="/pages/usuarios.html">
+                    <a href="../pages/usuarios.html">
 
                         <i class="bi bi-people"></i>
 
@@ -283,12 +284,12 @@
         <div class="logo-ssalfer">
 
             <img
-                src="/img/LOGOS VERDE/SSALFER.png"
+                src="../img/LOGOS VERDE/SSALFER.png"
                 alt="SSALFER"
             >
 
             <img
-                src="/img/LOGOS VERDE/NOMBRE_LOGO.png"
+                src="../img/LOGOS VERDE/NOMBRE_LOGO.png"
                 alt="Nombre SSALFER"
             >
 
@@ -304,7 +305,7 @@
         >
 
             <img
-                src="/img/PA_LOGO_VERDE.png"
+                src="../img/PA_LOGO_VERDE.png"
                 alt="Procuraduría Agraria"
             >
 
@@ -370,7 +371,7 @@
                 </button>
 
                 <a
-                    href="/pages/mapa.html"
+                    href="../pages/mapa.html"
                     class="btn-secundario"
                 >
 
@@ -1216,7 +1217,7 @@
                     <a
                         id="btnVerProyectoMapa"
                         class="btn-secundario"
-                        href="/pages/mapa.html"
+                        href="../pages/mapa.html"
                         hidden
                     >
 
@@ -1242,18 +1243,18 @@
                          JAVASCRIPT
     ====================================================== -->
 
-    <script src="/js/env.js"></script>
+    <script src="../js/env.js"></script>
 
-    <script src="/js/config.js"></script>
+    <script src="../js/config.js"></script>
 
 
     <!-- CLIENTE API -->
 
-    <script src="/js/api/cliente.js"></script>
+    <script src="../js/api/cliente.js"></script>
 
-    <script src="/js/api/auth.js"></script>
+    <script src="../js/api/auth.js"></script>
 
-    <script src="/js/api/proyectos.js"></script>
+    <script src="../js/api/proyectos.js"></script>
 
 
     <!-- PROTECCIÓN DE SESIÓN -->
@@ -1274,20 +1275,20 @@
 
     <!-- COMPORTAMIENTO GENERAL DEL ASIDE -->
 
-    <script src="/js/utils/ui.js"></script>
-<script src="/js/utils/experiencia.js"></script>
-<script src="/js/utils/marco.js"></script>
-<script src="/js/dashboard.js"></script>
+    <script src="../js/utils/ui.js"></script>
+<script src="../js/utils/experiencia.js"></script>
+<script src="../js/utils/marco.js"></script>
+<script src="../js/dashboard.js"></script>
 
 
     <!-- LÓGICA DEL MÓDULO -->
 
-    <script src="/js/api/geoespacial.js"></script>
-<script src="/js/utils/formatters.js"></script>
-<script src="/js/utils/gestion.js"></script>
-<script src="/js/vendor/leaflet-1.9.4/leaflet.js"></script>
-<script src="/js/conciliacionGeoespacial.js"></script>
-<script src="/js/gestionGeoespacial.js"></script>
+    <script src="../js/api/geoespacial.js"></script>
+<script src="../js/utils/formatters.js"></script>
+<script src="../js/utils/gestion.js"></script>
+<script src="../js/vendor/leaflet-1.9.4/leaflet.js"></script>
+<script src="../js/conciliacionGeoespacial.js"></script>
+<script src="../js/gestionGeoespacial.js"></script>
 
 </body>
 

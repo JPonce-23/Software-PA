@@ -12,7 +12,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         idProyectoNucleo <= 0
     ) {
         await window.SSALFER_UI.verDatos("No se pudo abrir la pantalla", { "Mensaje": "Abre este registro desde la ficha de su proyecto o núcleo." });
-        window.location.href = "/dashboard.html";
+        window.location.href = (window.SSALFER_RUTAS?.url("/dashboard.html") ?? "/dashboard.html");
         return;
     }
 
@@ -236,7 +236,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     if (elementos.enlaceNucleo) {
         elementos.enlaceNucleo.href =
-            `/pages/nucleoAgrario.html?id_proyecto_nucleo=${encodeURIComponent(
+            `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}nucleoAgrario.html?id_proyecto_nucleo=${encodeURIComponent(
                 idProyectoNucleo
             )}`;
     }
@@ -885,7 +885,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                         .map(tramite => `
                             <a
                                 class="btn-secundario"
-                                href="/pages/fichaRan.html?id_tramite_ran=${encodeURIComponent(
+                                href="${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}fichaRan.html?id_tramite_ran=${encodeURIComponent(
                                     tramite.id_tramite_ran
                                 )}">
 
@@ -955,7 +955,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                             ? `
                                 <a
                                     class="btn-principal"
-                                    href="/pages/tramiteRan.html?id_orv=${encodeURIComponent(
+                                    href="${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}tramiteRan.html?id_orv=${encodeURIComponent(
                                         idOrvSeleccionado
                                     )}&id_proyecto_nucleo=${encodeURIComponent(idProyectoNucleo)}">
 

@@ -6,7 +6,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const f = window.SSALFER_FORMAT, fecha = v => f.formatearFecha(v), codigo = v => f.etiquetaCodigo(v);
     const ha = v => v == null ? "—" : `${Number(v).toLocaleString("es-MX", { maximumFractionDigits: 6 })} ha`;
     const dinero = v => v == null ? "—" : Number(v).toLocaleString("es-MX", { style: "currency", currency: "MXN" });
-    const link = (pagina, query, texto) => `<a class="btn-secundario" href="/pages/${pagina}.html?${e(new URLSearchParams(query))}">${e(texto)}</a>`;
+    const link = (pagina, query, texto) => `<a class="btn-secundario" href="${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}${pagina}.html?${e(new URLSearchParams(query))}">${e(texto)}</a>`;
     const raiz = document.getElementById("colectivosContenido");
     raiz.addEventListener('click',event=>{const b=event.target.closest('[data-texto-completo]');if(b)window.SSALFER_UI.abrirModal({titulo:'Texto completo',contenido:`<p>${e(b.dataset.textoCompleto)}</p>`,acciones:[{texto:'Cerrar',valor:true}]});});
     if (!Number.isSafeInteger(id) || id <= 0) { raiz.textContent = "Abre Derechos colectivos desde la ficha de un núcleo."; return; }

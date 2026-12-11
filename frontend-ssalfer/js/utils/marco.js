@@ -6,7 +6,7 @@ document.addEventListener("DOMContentLoaded", () => {
     aside.querySelectorAll(".btn-menu").forEach(b => b.remove());
     const soloInicial = location.pathname.endsWith("/afectacion.html");
     const accesos = document.createElement("nav"); accesos.className = "ssalfer-accesos"; accesos.ariaLabel = "Accesos directos";
-    accesos.innerHTML = '<a href="/dashboard.html" title="Todos los proyectos" aria-label="Todos los proyectos"><i class="bi bi-train-front" aria-hidden="true"></i></a><a data-proyecto-actual href="/dashboard.html" title="Proyecto en curso" aria-label="Proyecto en curso"><i class="bi bi-folder2-open" aria-hidden="true"></i></a>';
+    accesos.innerHTML = `<a href="${(window.SSALFER_RUTAS?.url("/dashboard.html") ?? "/dashboard.html")}" title="Todos los proyectos" aria-label="Todos los proyectos"><i class="bi bi-train-front" aria-hidden="true"></i></a><a data-proyecto-actual href="${(window.SSALFER_RUTAS?.url("/dashboard.html") ?? "/dashboard.html")}" title="Proyecto en curso" aria-label="Proyecto en curso"><i class="bi bi-folder2-open" aria-hidden="true"></i></a>`;
     aside.prepend(accesos);
     const parametros = new URLSearchParams(location.search);
     const valido = n => Number.isSafeInteger(Number(n)) && Number(n)>0 ? Number(n) : null;
@@ -16,13 +16,13 @@ document.addEventListener("DOMContentLoaded", () => {
         proyecto = valido(id);
         if (proyecto) try { localStorage.setItem("ssalferUltimoProyecto", String(proyecto)); } catch {}
         const directo = accesos.querySelector('[data-proyecto-actual]');
-        directo.href = proyecto ? `/pages/fichaProyecto.html?id=${proyecto}` : '/dashboard.html';
+        directo.href = proyecto ? `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}fichaProyecto.html?id=${proyecto}` : (window.SSALFER_RUTAS?.url('/dashboard.html') ?? '/dashboard.html');
         directo.title = directo.ariaLabel = proyecto ? 'Proyecto en curso' : 'Listado de proyectos';
         aside.querySelectorAll('a').forEach(a => {
             const url = new URL(a.href, location.origin);
             const mapa = url.pathname.endsWith('/mapa.html') || (a.getAttribute('href') === '#' && /ver mapa/i.test(a.textContent));
             if (!mapa && !url.pathname.endsWith('/gestionGeoespacial.html')) return;
-            if (mapa) url.pathname = '/pages/mapa.html';
+            if (mapa) url.pathname = (window.SSALFER_RUTAS?.url('/pages/mapa.html') ?? '/pages/mapa.html');
             if (proyecto) url.searchParams.set('id_proyecto', proyecto); else url.searchParams.delete('id_proyecto');
             a.href = url.pathname + url.search;
         });
@@ -67,11 +67,11 @@ document.addEventListener("DOMContentLoaded", () => {
         if (accion) a.dataset.action = accion;
         opciones.append(a); return a;
     };
-    cuenta('Cambiar contraseña','/pages/cambiarContrasena.html','cambiar-contrasena');
+    cuenta('Cambiar contraseña',(window.SSALFER_RUTAS?.url('/pages/cambiarContrasena.html') ?? '/pages/cambiarContrasena.html'),'cambiar-contrasena');
     cuenta('Cerrar sesión','#','logout');
     function usuarioCargado(usuario) {
         opciones.querySelectorAll('[data-usuarios]').forEach(a=>a.remove());
-        if(location.pathname.endsWith('/dashboard.html') && usuario?.rol==='admin') cuenta('Gestión de usuarios','/pages/usuarios.html').dataset.usuarios='true';
+        if(location.pathname.endsWith('/dashboard.html') && usuario?.rol==='admin') cuenta('Gestión de usuarios',(window.SSALFER_RUTAS?.url('/pages/usuarios.html') ?? '/pages/usuarios.html')).dataset.usuarios='true';
         aside.querySelectorAll('.js-usuario-nombre').forEach(n=>n.textContent=[usuario?.nombre,usuario?.apellido_paterno].filter(Boolean).join(' ')||usuario?.correo||'Usuario');
     }
     document.addEventListener('ssalfer:usuario', e=>usuarioCargado(e.detail));

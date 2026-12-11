@@ -7,4 +7,5 @@
  * Un cambio de configuración del cliente requiere actualizar el artefacto servido.
  */
 
-window.SSALFER_API_URL = "/api";
+window.SSALFER_API_URL = window.SSALFER_API_URL || window.SSALFER_RUTAS?.url("/api") || "/api";
+

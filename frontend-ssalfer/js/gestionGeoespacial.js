@@ -896,7 +896,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         ) {
 
             elementos.btnVerProyectoMapa.href =
-                `/pages/mapa.html?id_proyecto=${encodeURIComponent(
+                `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}mapa.html?id_proyecto=${encodeURIComponent(
                     proyectoActivo.id_proyecto
                 )}`;
 
@@ -1958,7 +1958,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         ) {
 
             elementos.btnVerProyectoMapa.href =
-                `/pages/mapa.html?id_proyecto=${encodeURIComponent(
+                `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}mapa.html?id_proyecto=${encodeURIComponent(
                     proyectoActivo.id_proyecto
                 )}`;
 

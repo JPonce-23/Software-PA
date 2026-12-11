@@ -325,7 +325,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                 afectacion.situacion || "Afectación del núcleo"].join(" · ");
 
         elementos.enlaceDetalle.href =
-            `/pages/detalleAfectacion.html?id=${encodeURIComponent(
+            `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}detalleAfectacion.html?id=${encodeURIComponent(
                 idAfectacion
             )}`;
 
@@ -1868,7 +1868,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                 await window.SSALFER_UI.verDatos("Registro guardado", { "Mensaje": "El convenio se guardó correctamente." });
 
                 window.location.href =
-                    `/pages/fichaConvenio.html?id_convenio=${encodeURIComponent(
+                    `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}fichaConvenio.html?id_convenio=${encodeURIComponent(
                         creado.id_convenio
                     )}`;
 
@@ -1887,7 +1887,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     function volver() {
         window.location.href =
-            `/pages/detalleAfectacion.html?id=${encodeURIComponent(
+            `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}detalleAfectacion.html?id=${encodeURIComponent(
                 idAfectacion
             )}`;
     }

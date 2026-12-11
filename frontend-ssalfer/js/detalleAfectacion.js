@@ -242,7 +242,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         );
 
     const hrefAfectaciones =
-        `/pages/afectacion.html?id_proyecto_nucleo=${encodeURIComponent(
+        `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}afectacion.html?id_proyecto_nucleo=${encodeURIComponent(
             afectacion.id_proyecto_nucleo
         )}`;
 
@@ -263,7 +263,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     if (enlaceFifonafeNucleo) {
         enlaceFifonafeNucleo.href =
-            `/pages/fifonafe.html?id_proyecto_nucleo=${encodeURIComponent(
+            `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}fifonafe.html?id_proyecto_nucleo=${encodeURIComponent(
                 afectacion.id_proyecto_nucleo
             )}`;
     }
@@ -937,7 +937,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                                             <td>
                                                 <a
                                                     class="ssalfer-link"
-                                                    href="/pages/fichaConvenio.html?id_convenio=${encodeURIComponent(
+                                                    href="${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}fichaConvenio.html?id_convenio=${encodeURIComponent(
                                                         convenio.id_convenio
                                                     )}">
 
@@ -1143,7 +1143,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         if (btnIndemnizacion) {
             btnIndemnizacion.href =
-                `/pages/indemnizacion.html?id_afectacion=${encodeURIComponent(
+                `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}indemnizacion.html?id_afectacion=${encodeURIComponent(
                     idAfectacion
                 )}`;
         }
@@ -1407,7 +1407,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         "click",
         () => {
             window.location.href =
-                `/pages/unidadAgraria.html?id_proyecto_nucleo=${encodeURIComponent(
+                `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}unidadAgraria.html?id_proyecto_nucleo=${encodeURIComponent(
                     afectacion.id_proyecto_nucleo
                 )}&id_afectacion=${encodeURIComponent(
                     idAfectacion
@@ -1458,7 +1458,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             "click",
             () => {
                 window.location.href =
-                    `/pages/nuevoConvenio.html?id_afectacion=${encodeURIComponent(
+                    `${(window.SSALFER_RUTAS?.url("/pages/") ?? "/pages/")}nuevoConvenio.html?id_afectacion=${encodeURIComponent(
                         idAfectacion
                     )}`;
             }
