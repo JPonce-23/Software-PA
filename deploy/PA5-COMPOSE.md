@@ -9,7 +9,7 @@ La base mantiene PostgreSQL 15.19, PostGIS 3.6.4, core histórico y bitcode LLVM
 Selecciones declarativas, sin ejecutar servicios:
 
 ```sh
-docker compose --env-file /ruta/env-sintetico -f docker-compose.yml -f docker-compose.override.yml -f docker-compose.ssalfer.yml config
+docker compose --env-file /ruta/env-sintetico -f docker-compose.yml -f docker-compose.dev.yml -f docker-compose.ssalfer.yml config
 docker compose --env-file /ruta/env-sintetico -f docker-compose.yml -f docker-compose.ssalfer.yml -f docker-compose.prod.yml config
 ```
 

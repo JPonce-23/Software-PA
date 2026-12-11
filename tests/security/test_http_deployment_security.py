@@ -75,7 +75,7 @@ class HttpDeploymentTests(unittest.TestCase):
         self.api=self.locations[('/api/',)]
         self.headers={row[0]:row[1:] for row in values(self.server,'add_header')}
         self.compose={name:yaml.load((ROOT/name).read_text(), Loader=ComposeLoader) for name in (
-            'docker-compose.yml','docker-compose.override.yml','docker-compose.prod.yml','docker-compose.ssalfer.yml')}
+            'docker-compose.yml','docker-compose.dev.yml','docker-compose.prod.yml','docker-compose.ssalfer.yml')}
 
     def test_security_headers_are_unique_server_directives(self):
         rows=values(self.server,'add_header')
@@ -109,7 +109,7 @@ class HttpDeploymentTests(unittest.TestCase):
         self.assertEqual(forwarded,{'Connection':'','Host':'$host','X-Real-IP':'$remote_addr',
             'X-Forwarded-For':'$proxy_add_x_forwarded_for','X-Forwarded-Proto':'$scheme'})
         self.assertNotIn('real_ip_header',self.text)
-        for name in ('docker-compose.yml','docker-compose.override.yml'):
+        for name in ('docker-compose.yml','docker-compose.dev.yml'):
             command=self.compose[name]['services']['backend']['command']
             self.assertIn('--no-proxy-headers',command)
             self.assertIn('--no-access-log',command)

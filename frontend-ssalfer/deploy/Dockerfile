@@ -24,8 +24,10 @@ COPY js /usr/share/nginx/html/js/
 COPY styles /usr/share/nginx/html/styles/
 COPY img /usr/share/nginx/html/img/
 
-# Private source checkouts must still yield readable packaged static assets.
-RUN chmod -R a+rX /usr/share/nginx/html && chmod 644 /etc/nginx/conf.d/default.conf
+# Give static assets predictable modes regardless of checkout permissions.
+RUN find /usr/share/nginx/html -type d -exec chmod 0755 {} + \
+    && find /usr/share/nginx/html -type f -exec chmod 0644 {} + \
+    && chmod 0644 /etc/nginx/conf.d/default.conf
 
 EXPOSE 80
 

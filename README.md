@@ -65,7 +65,7 @@ Si el arranque falla, ejecuta `docker compose ps` y
 `docker compose logs --tail=100 db backend`.
 
 Para recargar el backend durante el desarrollo, añade explícitamente
-`-f compose.yaml -f docker-compose.override.yml` a los comandos Compose.
+`-f compose.yaml -f docker-compose.dev.yml` a los comandos Compose.
 El override monta el código y un directorio local para uploads.
 
 ### Cuentas de PostgreSQL locales
@@ -183,7 +183,7 @@ prueba aislamiento del daemon ni de los binds:
 dcqa() {
   docker --context "${QA_DOCKER_CONTEXT:?Define el contexto QA exclusivo}" compose \
     --env-file .env.qa --project-name software-pa-qa \
-    -f docker-compose.yml -f docker-compose.override.yml \
+    -f docker-compose.yml -f docker-compose.dev.yml \
     -f docker-compose.ssalfer.yml "$@"
 }
 dcqa config --quiet
@@ -198,10 +198,10 @@ dcqa up -d --no-deps frontend_ssalfer
 dcqa ps
 ```
 
-`docker-compose.override.yml` proporciona `--reload` y binds de backend,
+`docker-compose.dev.yml` proporciona `--reload` y binds de backend,
 incluido `./backend/uploads:/app/uploads`. El hot reload solo aplica al backend;
 SSALFER se empaqueta como estáticos en Nginx, sin servidor Vite ni bind de fuentes.
-Con `-f` explícitos, el override no se añade automáticamente: hay que enumerarlo.
+Selecciona el override de desarrollo con `-f docker-compose.dev.yml`.
 
 Servicios locales (si se han iniciado en el QA autorizado):
 

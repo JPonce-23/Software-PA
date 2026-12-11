@@ -340,7 +340,7 @@ class StaticConfigurationTests(unittest.TestCase):
             self.assertIs(kwargs['echo_pool'], False)
 
     def test_versioned_commands_keep_ip_policy_and_use_safe_server_config(self):
-        for name in ['backend/Dockerfile', 'docker-compose.yml', 'docker-compose.override.yml']:
+        for name in ['backend/Dockerfile', 'docker-compose.yml', 'docker-compose.dev.yml']:
             text = (ROOT / name).read_text()
             for argument in ['--no-proxy-headers', '--log-config', '/app/logging.json', '--no-access-log']:
                 self.assertIn(argument, text)

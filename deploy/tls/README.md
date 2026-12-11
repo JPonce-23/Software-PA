@@ -2,7 +2,7 @@
 
 Selección explícita: `docker-compose.yml`, `docker-compose.ssalfer.yml`,
 `docker-compose.prod.yml`, en ese orden. Requiere Docker Compose >= 2.24.4
-para `!reset`; no combinar con `docker-compose.override.yml`.
+para `!reset`; no combinar con `docker-compose.dev.yml`.
 Validar primero con `config --quiet`, sin volcar secretos. Esta configuración
 no autoriza iniciar ni cambiar servicios institucionales.
 
