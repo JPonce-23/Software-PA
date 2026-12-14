@@ -27,12 +27,25 @@ require(details.get('oci_manifest_sha256', digest) == digest and
         support['sha_file'](backup / 'identidades-oci.json') == approved['manifests/identidades-oci.json'],
         'Manifiestos OCI inesperados')
 if 'observed' in details:
-    support['verify_files']({name: backup / name for name in details['config_origins']}, digest, approved)
+    names = set(details['config_origins'])
+    required = set(support['CONFIG_FILES']).difference(support['LEGACY_COMPOSE'])
+    required.update((support['CONSOLIDATED'], 'OCI-SHA256SUMS', 'identidades-oci.json'))
+    require(names in (required, required.union(support['LEGACY_COMPOSE'])), 'Inventario inesperado')
+    support['verify_files']({name: backup / name for name in names}, digest, approved)
 with (backup / 'uploads.tar').open('rb') as src:
     uploads = support['files_in_tar'](src)
 db_image = json.loads((backup / 'identidades-oci.json').read_bytes())['db']['identity']
 docker = support['docker']
-owner = 'ssalfer_validacion_035'
+# Perfil comprobado de la release 035 Debian. El rol inicial posee también plpgsql.
+owner = 'pa_app'
+expected_extensions = {
+    'postgres': {'plpgsql': '1.0'},
+    'db_integracion_mq_qa': {'plpgsql': '1.0', 'btree_gist': '1.7', 'postgis': '3.6.4'},
+    'db_pruebas_alfredo': {
+        'plpgsql': '1.0', 'btree_gist': '1.7', 'postgis': '3.6.4',
+        'fuzzystrmatch': '1.1', 'postgis_tiger_geocoder': '3.6.4', 'postgis_topology': '3.6.4',
+    },
+}
 tag = 'ssalfer-verificacion-035-' + secrets.token_hex(6)
 container = None
 
@@ -44,6 +57,30 @@ def local_pg(database):
 
 def sql(database, query):
     return docker(*local_pg(database), '-c', query)
+
+
+def verify_extensions(database):
+    # Los casts carecen de propietario. Rechazar clases nuevas hasta verificar su semántica.
+    result = json.loads(sql(database, '''
+        SELECT json_agg(row_data) FROM (SELECT json_build_array(e.extname, e.extversion, pg_get_userbyid(e.extowner),
+               count(d.objid), count(*) FILTER (WHERE CASE d.classid
+                 WHEN 'pg_proc'::regclass THEN (SELECT proowner FROM pg_proc WHERE oid=d.objid)
+                 WHEN 'pg_class'::regclass THEN (SELECT relowner FROM pg_class WHERE oid=d.objid)
+                 WHEN 'pg_type'::regclass THEN (SELECT typowner FROM pg_type WHERE oid=d.objid)
+                 WHEN 'pg_language'::regclass THEN (SELECT lanowner FROM pg_language WHERE oid=d.objid)
+                 WHEN 'pg_operator'::regclass THEN (SELECT oprowner FROM pg_operator WHERE oid=d.objid)
+                 WHEN 'pg_opclass'::regclass THEN (SELECT opcowner FROM pg_opclass WHERE oid=d.objid)
+                 WHEN 'pg_opfamily'::regclass THEN (SELECT opfowner FROM pg_opfamily WHERE oid=d.objid)
+                 WHEN 'pg_cast'::regclass THEN e.extowner
+               END IS DISTINCT FROM e.extowner)) AS row_data
+        FROM pg_extension e LEFT JOIN pg_depend d ON d.refclassid='pg_extension'::regclass
+             AND d.refobjid=e.oid AND d.deptype='e'
+        GROUP BY e.oid) AS members
+    '''))
+    require({name: version for name, version, *_ in result} == expected_extensions[database],
+            f'Extensiones inesperadas en {database}')
+    require(all(role == owner and members and not mismatches for _, _, role, members, mismatches in result),
+            f'Propietarios inesperados en {database}')
 
 
 try:
@@ -73,13 +110,19 @@ try:
         time.sleep(2)
     else:
         raise RuntimeError('El clúster aislado no inició')
-    with (backup / 'globales.sql').open('rb') as src:
-        docker(*local_pg(owner), stdin=src, timeout=90)
+    # pg_dumpall crea también el rol inicial. Conservar su ALTER ROLE y todas las ACL.
+    globals_sql = (backup / 'globales.sql').read_bytes().splitlines(keepends=True)
+    create_owner = b'CREATE ROLE pa_app;\n'
+    require(globals_sql.count(create_owner) == 1, 'Declaración del rol inicial inesperada')
+    globals_sql.remove(create_owner)
+    subprocess.run(['/usr/bin/docker', *local_pg(owner)], input=b''.join(globals_sql),
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True, timeout=90)
     sql(owner, 'DROP DATABASE postgres')
     for database in details['databases']:
         with (backup / f'{database}.dump').open('rb') as src:
             docker('exec', '-i', '-u', 'postgres', container, 'pg_restore', '--exit-on-error', '--create',
                    '-w', '-h', '/var/run/postgresql', '-U', owner, '-d', owner, stdin=src, timeout=260)
+        verify_extensions(database)
         print(f'Base restaurada en aislamiento: {database}', flush=True)
     with (backup / 'uploads.tar').open('rb') as src:
         docker('exec', '-i', '-u', '0', container, 'tar', '-C', '/restaurados', '-xpf', '-', stdin=src, timeout=90)

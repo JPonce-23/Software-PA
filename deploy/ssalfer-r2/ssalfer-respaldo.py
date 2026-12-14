@@ -128,10 +128,11 @@ APPROVED = INGRESS / 'aprobadas'
 def approved_hashes(digest):
     require(re.fullmatch('[0-9a-f]{64}', digest), 'Identificador de release inválido')
     manifest = APPROVED / digest
-    for path in (INGRESS, APPROVED, manifest):
+    for path in (*APPROVED.parents, APPROVED, manifest):
         info = path.lstat()
         require(info.st_uid == 0 and not info.st_mode & 0o022 and not path.is_symlink(),
                 'Custodia de release inválida')
+    require(manifest.is_file(), 'Manifiesto no regular')
     content = manifest.read_bytes()
     require(hashlib.sha256(content).hexdigest() == digest, 'Manifiesto no aprobado')
     hashes = {}
@@ -174,13 +175,14 @@ def release_files(rows, package):
     return files
 
 
-def check():
+def check(digest=None):
     check_host()
-    pointer = INGRESS / 'release'
-    require(pointer.is_symlink() and pointer.lstat().st_uid == 0, 'Selección de release no autorizada')
-    selected = pointer.resolve(strict=True)
-    require(selected.parent == APPROVED, 'Selección de release inválida')
-    digest = selected.name
+    if digest is None:
+        pointer = INGRESS / 'release'
+        require(pointer.is_symlink() and pointer.lstat().st_uid == 0, 'Selección de release no autorizada')
+        selected = pointer.readlink()
+        require(selected.parent == APPROVED, 'Selección de release inválida')
+        digest = selected.name
     hashes = approved_hashes(digest)
     package = RELEASES / digest / 'paquete'
     rows = dict(zip(CONTAINERS, inspect(*CONTAINERS.values())))
@@ -454,9 +456,9 @@ def capture(prune=True):
                     finally:
                         if probe.poll() is None:
                             probe.kill()
-                for path, size, digest in documents:
+                for path, size, document_digest in documents:
                     item = uploaded.get(path, ())
-                    require(item and item[0] == 'file' and item[-2:] == (size, digest), 'No coincide un documento referenciado en PostgreSQL')
+                    require(item and item[0] == 'file' and item[-2:] == (size, document_digest), 'No coincide un documento referenciado en PostgreSQL')
                 check_cluster(set())
                 require(counters == write_counters(), 'Se detectaron escrituras PostgreSQL durante la captura')
                 require(inspect(api)[0]['State']['Status'] == 'exited', 'Se perdió la barrera del backend')
@@ -493,16 +495,39 @@ def capture(prune=True):
                 prune_backups(now.astimezone(ZONE))
 
 
+def select_release(digest):
+    require(os.geteuid() == 0, 'Selección reservada al administrador')
+    # La captura crea el bloqueo como operador. Nunca crearlo como root.
+    with (DEST / '.captura.lock').open('rb') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        require(not (DEST / '.backend-detenido').exists(), 'Reanudación pendiente')
+        check(digest)
+        with tempfile.TemporaryDirectory(dir=INGRESS) as tmp:
+            link = Path(tmp) / 'release'
+            link.symlink_to(APPROVED / digest)
+            os.replace(link, INGRESS / 'release')
+        fd = os.open(INGRESS, os.O_DIRECTORY)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+
+
 def interrupt(_signum, _frame):
     raise InterruptedError('Ventana interrumpida')
 
 
 def main():
     parser = argparse.ArgumentParser(description='Respaldo local consistente de SSALFER R2 035')
-    parser.add_argument('action', choices=('check', 'capture', 'scheduled', 'recover', 'watch'))
+    parser.add_argument('action', choices=('check', 'capture', 'scheduled', 'recover', 'watch', 'select'))
+    parser.add_argument('digest', nargs='?')
     args = parser.parse_args()
+    if (args.action == 'select') != (args.digest is not None):
+        parser.error('Solo select requiere el SHA-256 aprobado')
     os.umask(0o077)
-    if args.action == 'check':
+    if args.action == 'select':
+        select_release(args.digest)
+    elif args.action == 'check':
         check()
         print('Origen 035, tres bases, volúmenes y paquete OCI verificados en solo lectura')
     elif args.action == 'watch':
