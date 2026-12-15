@@ -37,14 +37,10 @@ PSQL_ENV = 'PGOPTIONS=-c default_transaction_read_only=on -c statement_timeout=8
 PG = ('exec', '-u', 'postgres', '-e', PSQL_ENV, CONTAINERS['db'])
 CONN = ('-w', '-h', '/var/run/postgresql', '-U', 'pa_app')
 CONFIG_FILES = {
-    'compose.nombres.yml': INGRESS / 'compose.nombres.yml',
-    'compose.produccion.yml': RELEASES / 'ec379a6/paquete/compose/compose.produccion.yml',
-    'compose.http-continuidad.yml': INGRESS / 'http-continuidad/compose.http-continuidad.yml',
     **{n: INGRESS / 'http-continuidad' / n for n in (
         'default.continuidad.conf.template', 'headers.conf', 'proxy.conf', 'ssalfer_http_temporal.py',
     )},
-    **{n: INGRESS / n for n in ('escritura.yml', 'pg_hba.produccion.conf', 'parametros.env')},
-
+    **{n: INGRESS / n for n in ('pg_hba.produccion.conf', 'parametros.env')},
 }
 
 
@@ -156,25 +152,6 @@ def verify_files(files, digest, hashes):
         require(not path.is_symlink() and sha_file(path) == expected, f'Archivo no aprobado: {name}')
 
 
-def release_files(rows, package):
-    legacy = [str(CONFIG_FILES[name]) for name in LEGACY_COMPOSE]
-    path = INGRESS / CONSOLIDATED
-    files = {name: src for name, src in CONFIG_FILES.items() if name not in LEGACY_COMPOSE}
-    files['OCI-SHA256SUMS'] = package / 'SHA256SUMS'
-    files['identidades-oci.json'] = package / 'manifests/identidades-oci.json'
-    files[CONSOLIDATED] = path
-    for key, container in rows.items():
-        labels = container['Config'].get('Labels') or {}
-        paths = labels.get('com.docker.compose.project.config_files', '').split(',')
-        if paths == [str(path)]:
-            continue
-        elif paths == legacy or (key == 'frontend' and paths[:len(legacy)] == legacy):
-            files.update({name: CONFIG_FILES[name] for name in LEGACY_COMPOSE})
-        else:
-            require(key == 'frontend', 'Origen Compose inesperado')
-    return files
-
-
 def check(digest=None):
     check_host()
     if digest is None:
@@ -186,7 +163,12 @@ def check(digest=None):
     hashes = approved_hashes(digest)
     package = RELEASES / digest / 'paquete'
     rows = dict(zip(CONTAINERS, inspect(*CONTAINERS.values())))
-    config = release_files(rows, package)
+    config = {
+        **CONFIG_FILES,
+        'OCI-SHA256SUMS': package / 'SHA256SUMS',
+        'identidades-oci.json': package / 'manifests/identidades-oci.json',
+        CONSOLIDATED: INGRESS / CONSOLIDATED,
+    }
     verify_files(config, digest, hashes)
     raw = config['identidades-oci.json'].read_bytes()
     require(hashlib.sha256(raw).hexdigest() == hashes['manifests/identidades-oci.json'], 'Cambió OCI')
@@ -196,7 +178,6 @@ def check(digest=None):
     model = json.loads(docker(*command, 'config', '--format', 'json'))
     service_hashes = dict(line.split() for line in docker(*command, 'config', '--hash', '*').decode().splitlines())
     observed = {}
-    compose = [str(CONFIG_FILES[name]) for name in LEGACY_COMPOSE]
     for key, c in rows.items():
         files = (c['Config'].get('Labels') or {}).get('com.docker.compose.project.config_files', '').split(',')
         healthy = c['State'].get('Health', {}).get('Status') == 'healthy' and c['State']['Status'] == 'running'
@@ -205,7 +186,7 @@ def check(digest=None):
         require(model['services'][service]['image'].endswith('@' + approved),
                 f'Compose y OCI incompatibles: {key}')
         actual_hash = c['Config']['Labels'].get('com.docker.compose.config-hash')
-        matches_config = actual_hash == service_hashes[service]
+        matches_config = files == [str(config[CONSOLIDATED])] and actual_hash == service_hashes[service]
         observed[key] = {'image': c['Image'], 'compose': files, 'healthy': healthy, 'config_hash': actual_hash}
         if key == 'frontend':
             host = c['HostConfig']
@@ -214,15 +195,7 @@ def check(digest=None):
                     and host['NetworkMode'] == 'ssalfer-prod-internal'
                     and not host.get('PidMode') and not host.get('PortBindings'),
                     'Frontend fuera del aislamiento previsto')
-            transition = compose + [str(CONFIG_FILES['compose.produccion.yml'].with_name('compose.ficha-trenes.yml')),
-                                    str(INGRESS / 'compose.rutas.yml')]
-            expected_paths = files == [str(config[CONSOLIDATED])] and matches_config
-            if files == transition:
-                # La etiqueta antigua usa la imagen sin digest. Validar la excepción aprobada.
-                expected_paths = all(Path(f).is_file() and not Path(f).is_symlink()
-                                     and sha_file(Path(f)) == hashes.get('compose/' + Path(f).name)
-                                     for f in files[-2:]) and actual_hash == identities[key].get('legacy_config_hash')
-            observed[key]['matches'] = healthy and c['Image'] == approved and expected_paths
+            observed[key]['matches'] = healthy and c['Image'] == approved and matches_config
             if not observed[key]['matches']:
                 print('ADVERTENCIA: respaldo de datos sin acreditar el frontend activo', flush=True)
             continue
@@ -368,7 +341,7 @@ def retention_keep(stamps, now):
 def prune_backups(now):
     validated = {}
     legacy = set()
-    expected = {*CONFIG_FILES, 'OCI-SHA256SUMS', 'identidades-oci.json', 'globales.sql', 'uploads.tar', 'captura.json',
+    expected = {*CONFIG_FILES, *LEGACY_COMPOSE, 'OCI-SHA256SUMS', 'identidades-oci.json', 'globales.sql', 'uploads.tar', 'captura.json',
                 *(f'{name}.dump' for name in DATABASES)}
     mixed = expected | {CONSOLIDATED}
     layouts = (expected, expected - {'compose.nombres.yml'}, mixed, mixed.difference(LEGACY_COMPOSE))
