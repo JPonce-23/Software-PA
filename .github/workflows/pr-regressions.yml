@@ -220,6 +220,17 @@ jobs:
               check_edge(ghcr)
               assert ghcr["db"]["image"] == env["PA5_GHCR_IMAGE"] and ghcr["db"]["pull_policy"] == "never"
 
+          env.update(PA_DB_OWNER=env["POSTGRES_ADMIN_USER"], PA_DB_NAME="compose_test",
+                     PA_DB_RUNTIME_USER=env["DB_RUNTIME_USER"], PA_DB_RUNTIME_PASSWORD=env["DB_RUNTIME_PASSWORD"],
+                     PA_SECRET_KEY=env["SECRET_KEY"], PA_PUBLIC_HOST=env["PUBLIC_HOST"],
+                     PA_NEW_PG_VOLUME="test_pg", PA_NEW_UPLOADS_VOLUME="test_uploads",
+                     SSALFER_HTTP_DIR="/etc/ssalfer/produccion/http-continuidad")
+          patrenes = resolve(("deploy/ssalfer-r2/compose.patrenes.yml",), edge)
+          assert all(not cfg.get("build") and cfg["pull_policy"] == "never" for cfg in patrenes.values())
+          assert {name for name, cfg in patrenes.items() if cfg.get("ports")} == {"tls_proxy"}
+          assert mount(patrenes, "db", "/var/lib/postgresql/data")["type"] == "volume"
+          assert mount(patrenes, "backend", "/app/uploads")["type"] == "volume"
+
           assert not (build_tags & frozen_tags.keys()), "A source build reuses a frozen image tag"
           PY
       - name: Build and verify frontend image permissions
