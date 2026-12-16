@@ -3,10 +3,10 @@
 Sistema para organizar el desarrollo y las pruebas del proyecto de liberación
 de derechos de vía.
 
-Para instalar la candidata validada ec379a6, usa la
-[guía de suministro offline](deploy/ssalfer-candidata/README.md). Ahí se indican
-los archivos Compose para integración local, QA y producción. Los pasos de
-este README describen el flujo de desarrollo desde el código fuente.
+Desarrollo, QA y nuevas instalaciones usan Dockerfiles del repositorio
+con imágenes base públicas fijadas por digest. El primer build requiere Internet.
+La [entrega offline anterior](deploy/ssalfer-candidata/README.md) queda para
+recuperación histórica. Para R2 conserva su paquete y manifiesto originales.
 
 ## Arranque local
 
@@ -36,11 +36,14 @@ espacios. Mantén `.env` fuera de Git.
 
 ```bash
 docker compose config --quiet
+# En instalaciones existentes lee primero «Traslado desde una instalación anterior».
 docker compose up --build -d --wait
 ```
 
-Compose construye la DB local sobre PostgreSQL 15/PostGIS 3.7 fijado por digest.
-La imagen usa `su-exec` de Alpine para el cambio de usuario del entrypoint.
+Compose descarga PostGIS 3.7 sobre PostgreSQL 15 Debian por digest para linux/amd64.
+El contenedor arranca directamente como postgres. La base local y los documentos usan
+`postgres_data_dev_debian37` y `uploads_dev_debian37` respectivamente. Si ya tienes datos en Alpine, sigue la sección de
+traslado antes de ejecutar el arranque. Un volumen nuevo empieza vacío.
 El primer arranque de un volumen vacío aplica todas las migraciones. El primer build de la API puede
 tardar mientras compila GDAL. pgAdmin es opcional. Para levantarlo, configura
 `PGADMIN_DEFAULT_EMAIL` y `PGADMIN_DEFAULT_PASSWORD` y ejecuta
@@ -82,20 +85,14 @@ El override monta el código y un directorio local para uploads.
   El acceso al contenedor por Docker permite administrar la instancia mediante
   el socket local y debe reservarse a sus administradores.
 
-El proyecto `ssalfer-dev` usa volúmenes propios de base y documentos. Para
-recuperar un entorno PA5, conserva sus archivos Compose explícitos y su
-nombre de proyecto original. Antes de trasladar datos al nuevo entorno,
-respalda la base y los documentos. Restaura lógicamente con los roles y
-extensiones requeridos y comprueba la restauración antes de retirar los
-volúmenes anteriores. Montar directamente el directorio de datos de PA5 en
-Alpine puede cambiar el comportamiento de las collations y los índices.
+### Traslado desde una instalación anterior
 
-**Alcance de la validación.** Se verificó la actualización de esquema
-`034` a `035` con datos sintéticos. Queda pendiente ensayar una
-restauración lógica desde PA5 Debian a este entorno Alpine. Antes de adoptar
-una base PA5 existente, verifica en una copia independiente los roles,
-extensiones y collations, y el acceso a los documentos restaurados.
-
+Conserva los volúmenes y la configuración originales. Antes de cambiar de entorno,
+respalda base y documentos. Restaura una copia lógica en un proyecto aislado
+y comprueba roles, extensiones, ordenación, índices, geometrías y documentos.
+No montes directamente `postgres_data_dev37` de Alpine en Debian. Mantén también
+los documentos separados hasta validar la restauración. El ensayo con datos
+históricos sigue pendiente.
 
 ### Bootstrap del primer administrador
 
@@ -135,10 +132,9 @@ minúscula, número y símbolo. Para automatizaciones controladas puede pasarse
 archivos compartidos, historial de shell, logs ni capturas. El script rechaza
 placeholders y no contiene una contraseña predeterminada.
 
-## QA aislado con la línea histórica PA5
+## QA aislado desde código
 
-Este procedimiento conserva el suministro PA5 para reproducir esa línea de QA.
-Para desarrollo habitual, usa el [arranque local](#arranque-local).
+Usa la misma receta de PostgreSQL 15/PostGIS 3.7 que en desarrollo.
 
 Estos ejemplos de construcción, arranque y comprobación son exclusivamente para
 un daemon/VM desechable previamente autorizado, con DB, uploads, red, puertos y
@@ -188,7 +184,7 @@ dcqa() {
 }
 dcqa config --quiet
 # Solo en ese entorno nuevo y autorizado: preparar db según MIGRACIONES.md.
-dcqa up -d db
+dcqa up -d --wait db
 # Tras tener db saludable y los prerrequisitos de la instalación resueltos:
 dcqa build backend frontend_ssalfer
 dcqa up -d --no-deps backend
@@ -214,7 +210,32 @@ Los puertos versionados se publican en `127.0.0.1`; cualquier cambio de puerto
 QA requiere revisar también el origen exacto. El Nginx oficial reenvía `/api/`
 a FastAPI; Live Server sin ese proxy no reproduce esta instalación.
 
-## Perfil histórico de despliegue
+## Nuevas instalaciones desde código
+
+Usa un nombre de proyecto nuevo y exclusivo para no mezclar documentos o
+redes con instalaciones anteriores. La base usa el volumen
+`postgres_data_pg15_debian37`. Un volumen vacío inicializa otra base y no
+migra datos. No uses estos comandos para actualizar una instalación existente.
+
+En un host nuevo con su propio `.env`, `PUBLIC_HOST`, credenciales únicas y
+certificados ya provisionados, valida y construye los cuatro servicios.
+
+```bash
+dcnew() {
+  docker compose -p ssalfer-nuevo -f docker-compose.yml \
+    -f docker-compose.ssalfer.yml -f docker-compose.prod.yml "$@"
+}
+dcnew config --quiet
+dcnew pull db
+dcnew build backend frontend_ssalfer tls_proxy
+```
+
+Tras validar TLS y los volúmenes, el arranque de una instalación vacía es
+`dcnew up -d --no-build --pull never --wait`. Antes de trasladar datos históricos
+ensaya una restauración lógica en QA. Revisa el uso de
+`postgis_tiger_geocoder` (ausente en PostGIS 3.7), roles, permisos de la migración
+033, ordenación e índices, geometrías y documentos. No reutilices PGDATA de otra instalación.
+El verificador de restauración R2 sigue destinado exclusivamente a esa versión.
 
 La selección explícita, en orden, es `docker-compose.yml`,
 `docker-compose.ssalfer.yml` y `docker-compose.prod.yml`. Incluye SSALFER y un

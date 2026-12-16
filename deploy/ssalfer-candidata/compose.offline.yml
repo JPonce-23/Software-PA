@@ -1,6 +1,9 @@
 # Integración local. Cargar después de base, SSALFER y prod. Requiere Compose >= 2.24.4.
 services:
   db:
+    user: !reset null
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
     image: software-pa-db-security:20261124-p3-r2-gosu@sha256:d02cf5ff3c3c78232b8fba1cc62a6569918a78ea3b907f2731c511145b93fb09
     platform: linux/amd64
     pull_policy: never
@@ -30,3 +33,6 @@ services:
         bind:
           create_host_path: false
   pgadmin: !reset null
+
+volumes:
+  postgres_data:

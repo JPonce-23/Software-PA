@@ -38,7 +38,7 @@ permite reintentar la carga de la misma entrega.
 | Objetivo | Selección explícita, en orden |
 | --- | --- |
 | Integrar localmente las cuatro imágenes candidatas | En el checkout, `docker-compose.yml`, `docker-compose.ssalfer.yml`, `docker-compose.prod.yml`, `deploy/ssalfer-candidata/compose.offline.yml`. |
-| Trabajar con código fuente y reconstrucciones | En el checkout, sigue el [README del repositorio](../../README.md). Ese entorno usa el Compose base, el override de desarrollo y SSALFER. PA5 corresponde a ese flujo histórico. |
+| Trabajar con código fuente y reconstrucciones | En el checkout, sigue el [README del repositorio](../../README.md). El flujo actual construye desde código sin los artefactos de esta candidata. |
 | QA de la candidata en un laboratorio aislado | En el paquete, `compose/compose.produccion.yml` seguido de `compose/compose.ensayo.yml`. |
 | Producción de la candidata | En el paquete, solo `compose/compose.produccion.yml`, siguiendo el runbook autorizado. |
 
@@ -130,18 +130,3 @@ docker --host "unix://$SSALFER_SOCKET" compose --env-file "$SSALFER_PROD_ENV" \
   -p "$SSALFER_PROD_PROJECT" -f compose/compose.produccion.yml \
   up -d --no-build --pull never --no-recreate --wait
 ```
-
-## Evolución a un registro compartido
-
-Cuando la organización apruebe el registro privado GHCR y su acceso, publicar
-los cuatro artefactos congelados y verificar desde un Engine independiente
-los manifiestos, la plataforma, la configuración y las capas recuperadas.
-Proponer la adopción de las cuatro referencias remotas fijadas por digest en
-una única revisión. La descarga se hará de forma explícita antes del
-arranque. Hasta esa adopción, el paquete offline es la entrega oficial de la
-candidata. Su copia se conserva como evidencia y para recuperación autorizada.
-
-El [PR #9](https://github.com/JPonce-23/Software-PA/pull/9) describe una
-publicación de PA5. Conservar su historial, catálogo y verificadores como
-evidencia de PA5. El equipo debe resolver ese PR por separado y mantener
-inactivo su workflow para el suministro de la candidata ec379a6.

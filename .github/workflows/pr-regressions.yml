@@ -171,7 +171,7 @@ jobs:
           def mount(services, service, target):
               return next(v for v in services[service]["volumes"] if v["target"] == target)
 
-          def check_dev(services, *, auto_reload=False, volume="postgres_data"):
+          def check_dev(services, *, auto_reload=False, volume="postgres_data_pg15_debian37"):
               backend = services["backend"]
               assert ("--reload" in backend["command"]) == auto_reload
               assert mount(services, "backend", "/app/uploads")["type"] == ("bind" if auto_reload else "volume")
@@ -186,14 +186,11 @@ jobs:
           normal = resolve(("compose.yaml",), frontend)
           assert resolve((), frontend) == normal
           assert resolve((), frontend, env_file_selection=True) == normal
-          check_dev(normal, volume="postgres_data_dev37")
-          check_dev(resolve(("compose.yaml",), frontend + " pgadmin", admin=True), volume="postgres_data_dev37")
-          check_dev(resolve(("compose.yaml",) + reload, frontend), auto_reload=True, volume="postgres_data_dev37")
-          assert normal["db"]["pull_policy"] == "build"
-          assert Path(normal["db"]["build"]["context"]).resolve() == Path("deploy/db").resolve()
-          db_dockerfile = Path(normal["db"]["build"]["context"]) / normal["db"]["build"].get("dockerfile", "Dockerfile")
-          assert re.search(r"(?m)^FROM postgis/postgis:\S+-alpine@sha256:[0-9a-f]{64}$",
-                           db_dockerfile.read_text())
+          check_dev(normal, volume="postgres_data_dev_debian37")
+          check_dev(resolve(("compose.yaml",), frontend + " pgadmin", admin=True), volume="postgres_data_dev_debian37")
+          check_dev(resolve(("compose.yaml",) + reload, frontend), auto_reload=True, volume="postgres_data_dev_debian37")
+          assert normal["db"]["user"] == "postgres"
+          assert re.fullmatch(r"postgis/postgis:15-3\.7@sha256:[0-9a-f]{64}", normal["db"]["image"])
           for files, expected, auto_reload in (
               (base, core, False), (base + reload, core, True),
               (base + web, frontend, False), (base + reload + web, frontend, True),
@@ -208,17 +205,20 @@ jobs:
               assert "--reload" not in services["backend"]["command"]
               assert mount(services, "backend", "/app/uploads")["type"] == "volume"
 
-          check_edge(resolve(prod, edge))
+          release = resolve(prod, edge)
+          check_edge(release)
+          assert all(release[name].get("build") for name in ("backend", "frontend_ssalfer", "tls_proxy"))
+          assert release["db"]["image"] == normal["db"]["image"]
+          assert release["db"]["user"] == "postgres"
+          assert mount(release, "db", "/var/lib/postgresql/data")["source"] == "postgres_data_pg15_debian37"
           check_edge(resolve(prod, edge + " pgadmin", admin=True))
           with TemporaryDirectory() as certificates:
               env["SSALFER_DEV_TLS_CERT_DIR"] = certificates
-              env["PA5_GHCR_IMAGE"] = "ghcr.io/jponce-23/software-pa-native-postgis@sha256:" + "0" * 64
               offline = resolve(prod + ("deploy/ssalfer-candidata/compose.offline.yml",), edge, admin=True)
               check_edge(offline, "127.0.0.1")
+              assert not offline["db"].get("user")
+              assert mount(offline, "db", "/var/lib/postgresql/data")["source"] == "postgres_data"
               assert all(not cfg.get("build") and cfg["pull_policy"] == "never" for cfg in offline.values())
-              ghcr = resolve(prod + ("deploy/ci/compose.ghcr.yml",), edge)
-              check_edge(ghcr)
-              assert ghcr["db"]["image"] == env["PA5_GHCR_IMAGE"] and ghcr["db"]["pull_policy"] == "never"
 
           assert not (build_tags & frozen_tags.keys()), "A source build reuses a frozen image tag"
           PY

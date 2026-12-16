@@ -78,13 +78,14 @@ class DeploymentIntegrationContract(unittest.TestCase):
         for name in ('backend','db','pgadmin','frontend_ssalfer'):
             self.assertEqual(source['services'][name]['ports'],[])
 
-    def test_database_uses_only_validated_pa5_without_automatic_pull(self):
+    def test_database_uses_public_debian_with_isolated_storage(self):
         import yaml
         source=yaml.safe_load((ROOT/'docker-compose.yml').read_text())['services']['db']
-        self.assertEqual(source['image'],'software-pa-libgdal36-candidate:20261117-pa5@sha256:d413671654deef3c43367ea3fd0be56a32a36d75b9d971970e33ec56a76b7c3c')
+        self.assertNotIn('build',source)
+        self.assertRegex(source['image'],r'^postgis/postgis:15-3[.]7@sha256:[a-f0-9]{64}$')
         self.assertEqual(source['platform'],'linux/amd64')
-        self.assertEqual(source['pull_policy'],'never')
-        self.assertIn('postgres_data:/var/lib/postgresql/data',source['volumes'])
+        self.assertEqual(source['user'],'postgres')
+        self.assertIn('postgres_data_pg15_debian37:/var/lib/postgresql/data',source['volumes'])
         docker=(ROOT/'backend/Dockerfile').read_text()
         self.assertIn('COPY --from=gdal-build /opt/gdal /opt/gdal',docker)
         self.assertNotIn('libgdal36',docker)
