@@ -26,8 +26,8 @@
         "pgadmin"
       ],
       "frontend_service": "frontend_ssalfer",
-      "database_candidate_reference": "software-pa-libgdal36-candidate:20261117-pa5@sha256:d413671654deef3c43367ea3fd0be56a32a36d75b9d971970e33ec56a76b7c3c",
-      "distribution_status": "pending_clean_ci_supply_local_engine_only"
+      "database_candidate_reference": "postgis/postgis:15-3.7@sha256:c131f01fe8137c8a4c3a1fd850c473a3c98ea29263f0f558e4eeb921ad5cb619",
+      "distribution_status": "public_digest"
     }
   },
   "requirements": {

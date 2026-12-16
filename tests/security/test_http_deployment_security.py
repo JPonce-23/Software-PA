@@ -268,7 +268,7 @@ class HttpDeploymentTests(unittest.TestCase):
                 self.assertNotIn('/var/run/docker.sock',str(service.get('volumes',[])))
         base=self.compose['docker-compose.yml']['services']
         self.assertIn('uploads_data:/app/uploads',base['backend']['volumes'])
-        self.assertIn('postgres_data:/var/lib/postgresql/data',base['db']['volumes'])
+        self.assertIn('postgres_data_pg15_debian37:/var/lib/postgresql/data',base['db']['volumes'])
         self.assertFalse(self.compose['docker-compose.ssalfer.yml']['services']['frontend_ssalfer'].get('volumes'))
         self.assertNotIn('networks',self.compose['docker-compose.yml'])
 

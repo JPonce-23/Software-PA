@@ -1,4 +1,4 @@
-"""Offline SQL review gates; native before/after tests live in the PA5-QA harness."""
+"""Offline SQL review gates."""
 import hashlib
 from pathlib import Path
 import unittest

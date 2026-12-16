@@ -1,4 +1,4 @@
-> Fotografía histórica de 2026-10-29. Para los artefactos actuales de integración consultar [SS-09 +pa5, 2026-11-18](SS-09-INTEGRACION-PA5-2026-11-18.md) y `ss09/inventario-declarado.json`; las referencias de bundles/imágenes de este documento no son la selección activa.
+> Fotografía histórica de 2026-10-29. Consulta el inventario actual en `ss09/inventario-declarado.json`.
 
 # SS-09 etapa 1: inventario de dependencias y artefactos declarados
 

@@ -83,10 +83,10 @@ class SupplyChainTests(unittest.TestCase):
         self.assertEqual(excel['sha256'],chain.audit(ROOT)['exceljs']['sha256'])
         self.assertTrue(chain.audit(ROOT)['exceljs']['local_bundle_and_lock_coherent'])
 
-    def test_native_inventory_cannot_select_old_pa_revision(self):
-        root=self.fixture();path=root/'docs/security/ss09/native-pa5.json'
-        obj=json.loads(path.read_text());obj['packages'][0]['version']='3.10.3+dfsg-1+pa4'
-        path.write_text(json.dumps(obj));report=chain.audit(root)
+    def test_database_base_image_must_be_pinned(self):
+        root=self.fixture();path=root/'docker-compose.yml'
+        path.write_text(path.read_text().replace('15-3.7@sha256:', '15-3.7-invalid-'))
+        report=chain.audit(root)
         self.assertFalse(report['local_integrity_ok'])
         self.assertIn('NATIVE_SELECTION_DRIFT',report['issues'])
 

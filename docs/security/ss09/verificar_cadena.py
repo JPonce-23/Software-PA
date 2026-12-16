@@ -26,7 +26,7 @@ SOURCES=('backend/requirements.txt','backend/tests/requirements-convenio-report.
  'deploy/tls/Dockerfile','deploy/tls/.dockerignore','deploy/tls/default.conf.template',
  'deploy/tls/headers.conf','deploy/tls/proxy.conf','deploy/tls/validate-host.sh',
  'frontend-ssalfer/tools/exceljs/runtime-graph.json','frontend-ssalfer/tools/exceljs/package-lock.json',
- 'docs/security/ss09/native-pa5.json')
+ 'docs/security/ss09/perfiles-despliegue-propuestos.json')
 TLS_FILES=('Dockerfile','.dockerignore','default.conf.template','headers.conf','proxy.conf','validate-host.sh')
 LEGACY_SOURCES=('frontend/package.json','frontend/package-lock.json','frontend/Dockerfile','frontend/.dockerignore')
 APP_IMPORTS={'PIL':'pillow','pypdf':'pypdf','fastapi':'fastapi','sqlalchemy':'sqlalchemy','pydantic':'pydantic',
@@ -199,7 +199,7 @@ def image_record(value,source):
     # Fixed registry families used in the reviewed repository; do not echo new
     # credentialed registry refs/URLs/variables before they receive review.
     match=re.fullmatch(r'([a-z0-9./-]+)(?::([a-z0-9._-]+))?(?:@sha256:([0-9a-f]{64}))?',value)
-    if not match or (match[1] not in IMAGE_ROOTS and value!='software-pa-libgdal36-candidate:20261117-pa5@sha256:d413671654deef3c43367ea3fd0be56a32a36d75b9d971970e33ec56a76b7c3c'):
+    if not match or match[1] not in IMAGE_ROOTS:
         return dict(source=source,reference=None,immutable_reference=False,actual_digest_verified=False,review='unapproved_reference')
     return dict(source=source,reference=value,immutable_reference=bool(match[3]),
         actual_digest_verified=False,platform='not_observed',review='digest_pending' if not match[3] else 'digest_reference_only')
@@ -340,16 +340,13 @@ def audit(root):
     exceljs=dict(local_bundle_and_lock_coherent=exceljs_ok,artifact=graph['artifact'],sha256=graph['sha256'],
         package_lock_sha256=graph['package_lock_sha256'],runtime_packages=graph['packages'],modules=len(graph['modules']),
         full_provenance_verifier='frontend-ssalfer/tools/exceljs/verify.py',sca='pending')
-    native=json.loads(sources['docs/security/ss09/native-pa5.json'])
-    native_ok=(native['image_reference']=='software-pa-libgdal36-candidate:20261117-pa5@sha256:d413671654deef3c43367ea3fd0be56a32a36d75b9d971970e33ec56a76b7c3c'
-        and native['image_reference'] in sources['docker-compose.yml']
-        and native['library']['abi']==36
-        and native['library']['sha256']=='10c9bc0c0bbafe2f16b51c130ad5f4ba2030c204cbbac5a271a79e6418abadeb'
-        and len(native['packages'])==3 and all(p['version']=='3.10.3+dfsg-1+pa5' for p in native['packages'])
-        and native['backend']['abi']==39
-        and native['backend']['requirements_sha256']==hashlib.sha256(read_bytes(root,'backend/requirements.txt')).hexdigest()
-        and all(row['actual']==row['expected'] for row in native['core_llvm'].values()))
-
+    db=service_blocks(sources['docker-compose.yml'])['db']
+    native=inspect_images({'docker-compose.yml':db})
+    native_ok=(len(native)==1 and native[0]['immutable_reference']
+        and native[0]['reference'].startswith('postgis/postgis:15-3.7@')
+        and native[0]['reference']==json.loads(sources['docs/security/ss09/perfiles-despliegue-propuestos.json'])['profiles']['ssalfer_candidate']['database_candidate_reference']
+        and hashlib.sha256(read_bytes(root,'backend/requirements.txt')).hexdigest()
+            =='e84e0c5dee35033bc54cbc79cbe89da7907cbf83353b57e8a40ae4ebc44f5339')
 
     ignore=sources['backend/.dockerignore'];patterns={s.strip() for s in ignore.splitlines() if s.strip() and not s.lstrip().startswith('#')}
     docker=sources['backend/Dockerfile'];ssalfer=sources['frontend-ssalfer/deploy/Dockerfile']
