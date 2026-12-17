@@ -11,7 +11,7 @@ RUN sh /usr/local/src/build-gdal.sh
 FROM python:3.11-slim-trixie@sha256:65bd3d9f1d7fa268dd1909973ba7eb4bdf41f6dcf2cfbe76ba9528b170f3fd79
 WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    libproj25 proj-data libgeos-c1t64 libsqlite3-0 libspatialite8t64 \
+    openssl libssl3t64 libproj25 proj-data libgeos-c1t64 libsqlite3-0 libspatialite8t64 \
     libexpat1 libkmlbase1t64 libkmldom1t64 libkmlengine1t64 zlib1g \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=gdal-build /opt/gdal /opt/gdal

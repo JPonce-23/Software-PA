@@ -281,7 +281,7 @@ class SupplyChainTests(unittest.TestCase):
         self.assertTrue(all(row['matches_reviewed_baseline'] for row in tls['files']))
         self.assertTrue(tls['selective_copy'] and tls['deny_all_context'] and tls['compose_build_context_matches'])
         self.assertFalse(tls['extra_package_install_declared'])
-        self.assertEqual(tls['base_images'][0]['reference'],'nginx:stable-alpine@sha256:583b7f2fce1cdb8da5ad5c39ebd3c33b98b87d493190e548bdee1fa8c619c311')
+        self.assertEqual(tls['base_images'][0]['reference'],'nginx:stable-alpine@sha256:e34b30a4e3653605a212b827a52133b54fb40b187547e5899ecd5f0cbe5f9e90')
         self.assertFalse(tls['base_images'][0]['actual_digest_verified'])
         self.assertEqual(result['deployment']['combinations'][-1]['files'],
             ['docker-compose.yml','docker-compose.ssalfer.yml','docker-compose.prod.yml'])
