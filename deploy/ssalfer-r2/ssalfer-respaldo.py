@@ -28,6 +28,7 @@ CONTAINERS = {
     'frontend': 'ssalfer-prod-frontend',
     'tls': 'ssalfer-prod-proxy',
 }
+DB37 = 'sha256:c131f01fe8137c8a4c3a1fd850c473a3c98ea29263f0f558e4eeb921ad5cb619'
 PG_VOLUME = 'ssalfer-ec379a6-restore-83yjglfl_pg'
 UPLOADS_VOLUME = 'ssalfer-ec379a6-restore-83yjglfl_uploads'
 DATABASES = ('db_integracion_mq_qa', 'db_pruebas_alfredo', 'postgres')
@@ -192,6 +193,13 @@ def check(digest=None):
     require(hashlib.sha256(raw).hexdigest() == hashes['manifests/identidades-oci.json'], 'Cambió OCI')
     identities = json.loads(raw)
     ledger_hash = identities['db']['ledger_sha256']
+    pg_volume, uploads_volume = PG_VOLUME, UPLOADS_VOLUME
+    if identities['db']['identity'] == DB37:
+        prefix = identities['db'].get('volume_prefix', '')
+        require(re.fullmatch(r'ssalfer37-[0-9a-f]{16}', prefix), 'Prefijo de volúmenes inválido')
+        pg_volume, uploads_volume = prefix + '_pg', prefix + '_uploads'
+        require(select("SELECT to_json(postgis_lib_version())", DATABASES[0]) == '3.7.0',
+                'PostGIS activo incompatible con el manifiesto')
     command = ('compose', '-p', PROJECT, '--env-file', str(config['parametros.env']), '-f', str(config[CONSOLIDATED]))
     model = json.loads(docker(*command, 'config', '--format', 'json'))
     service_hashes = dict(line.split() for line in docker(*command, 'config', '--hash', '*').decode().splitlines())
@@ -230,13 +238,13 @@ def check(digest=None):
                 f'Identidad o estado inesperado de {key}')
     db, api = rows['db'], rows['backend']
     require(not db['HostConfig']['PortBindings'] and not db['HostConfig']['Privileged'], 'PostgreSQL fuera del aislamiento previsto')
-    require(any(m.get('Name') == PG_VOLUME and m['Destination'] == '/var/lib/postgresql/data' and m['RW']
+    require(any(m.get('Name') == pg_volume and m['Destination'] == '/var/lib/postgresql/data' and m['RW']
                 for m in db['Mounts']), 'Volumen PostgreSQL incorrecto')
     mounts = [m for m in api['Mounts'] if m['Destination'] == '/app/uploads']
-    require(len(mounts) == 1 and mounts[0].get('Name') == UPLOADS_VOLUME and mounts[0]['RW'], 'Volumen uploads incorrecto')
+    require(len(mounts) == 1 and mounts[0].get('Name') == uploads_volume and mounts[0]['RW'], 'Volumen uploads incorrecto')
     mount = mounts[0]
     source = Path(mount['Source'])
-    require(source == Path('/var/lib/docker/volumes') / UPLOADS_VOLUME / '_data', 'Ruta de uploads inesperada')
+    require(source == Path('/var/lib/docker/volumes') / uploads_volume / '_data', 'Ruta de uploads inesperada')
     for c in inspect(*docker('ps', '-q').decode().split()):
         if c['Id'] == api['Id']:
             continue

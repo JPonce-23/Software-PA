@@ -8,6 +8,8 @@ con imágenes base públicas fijadas por digest. El primer build requiere Intern
 La [entrega offline anterior](deploy/ssalfer-candidata/README.md) queda para
 recuperación histórica. Para R2 conserva su paquete y manifiesto originales.
 
+Para actualizar Patrenes consulta el [procedimiento de migración y reversión](deploy/ssalfer-r2/ACTUALIZACION-37.md).
+
 ## Arranque local
 
 Necesitas Git, Docker para contenedores Linux amd64, Docker Compose 2.24.4 o

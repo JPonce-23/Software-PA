@@ -654,7 +654,7 @@
       "actual_digest_verified": false,
       "immutable_reference": true,
       "platform": "not_observed",
-      "reference": "nginx:stable-alpine@sha256:583b7f2fce1cdb8da5ad5c39ebd3c33b98b87d493190e548bdee1fa8c619c311",
+      "reference": "nginx:stable-alpine@sha256:e34b30a4e3653605a212b827a52133b54fb40b187547e5899ecd5f0cbe5f9e90",
       "review": "digest_reference_only",
       "source": "frontend-ssalfer/deploy/Dockerfile"
     },
@@ -710,7 +710,7 @@
       "actual_digest_verified": false,
       "immutable_reference": true,
       "platform": "not_observed",
-      "reference": "nginx:stable-alpine@sha256:583b7f2fce1cdb8da5ad5c39ebd3c33b98b87d493190e548bdee1fa8c619c311",
+      "reference": "nginx:stable-alpine@sha256:e34b30a4e3653605a212b827a52133b54fb40b187547e5899ecd5f0cbe5f9e90",
       "review": "digest_reference_only",
       "source": "deploy/tls/Dockerfile"
     }
@@ -1105,7 +1105,7 @@
         "actual_digest_verified": false,
         "immutable_reference": true,
         "platform": "not_observed",
-        "reference": "nginx:stable-alpine@sha256:583b7f2fce1cdb8da5ad5c39ebd3c33b98b87d493190e548bdee1fa8c619c311",
+        "reference": "nginx:stable-alpine@sha256:e34b30a4e3653605a212b827a52133b54fb40b187547e5899ecd5f0cbe5f9e90",
         "review": "digest_reference_only",
         "source": "deploy/tls/Dockerfile"
       }
@@ -1123,7 +1123,7 @@
       {
         "matches_reviewed_baseline": true,
         "path": "deploy/tls/Dockerfile",
-        "sha256": "3db8848d30a883f0e785518ba4f8b72b00e567b1092375f658f3e86768223848",
+        "sha256": "d4d83db82691ff7492bdf9f8c903acdd0aaf3febc1c6348bbedf99feea93d0aa",
         "size": 531
       },
       {

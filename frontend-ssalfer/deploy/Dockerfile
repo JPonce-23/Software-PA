@@ -12,7 +12,7 @@
 # práctica no hace falta correr este comando a mano: ver
 # ENTREGA.md / DEPLOY.md para el flujo completo con Docker Desktop.
 
-FROM nginx:stable-alpine@sha256:583b7f2fce1cdb8da5ad5c39ebd3c33b98b87d493190e548bdee1fa8c619c311
+FROM nginx:stable-alpine@sha256:e34b30a4e3653605a212b827a52133b54fb40b187547e5899ecd5f0cbe5f9e90
 
 COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
 
