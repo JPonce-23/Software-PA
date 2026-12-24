@@ -746,15 +746,6 @@
   "python": [
     {
       "app_import_observed": false,
-      "declared_version": "25.1.0",
-      "dependency_topology": "flat_unverified",
-      "distribution_hash": null,
-      "installed_version": null,
-      "name": "aiofiles",
-      "vulnerability_review": "pending"
-    },
-    {
-      "app_import_observed": false,
       "declared_version": "0.0.4",
       "dependency_topology": "flat_unverified",
       "distribution_hash": null,
@@ -890,15 +881,6 @@
     },
     {
       "app_import_observed": false,
-      "declared_version": "2.4.6",
-      "dependency_topology": "flat_unverified",
-      "distribution_hash": null,
-      "installed_version": null,
-      "name": "numpy",
-      "vulnerability_review": "pending"
-    },
-    {
-      "app_import_observed": false,
       "declared_version": "3.1.5",
       "dependency_topology": "flat_unverified",
       "distribution_hash": null,
@@ -913,24 +895,6 @@
       "distribution_hash": null,
       "installed_version": null,
       "name": "packaging",
-      "vulnerability_review": "pending"
-    },
-    {
-      "app_import_observed": false,
-      "declared_version": "3.0.3",
-      "dependency_topology": "flat_unverified",
-      "distribution_hash": null,
-      "installed_version": null,
-      "name": "pandas",
-      "vulnerability_review": "pending"
-    },
-    {
-      "app_import_observed": false,
-      "declared_version": "1.7.4",
-      "dependency_topology": "flat_unverified",
-      "distribution_hash": null,
-      "installed_version": null,
-      "name": "passlib",
       "vulnerability_review": "pending"
     },
     {
@@ -1006,15 +970,6 @@
       "vulnerability_review": "pending"
     },
     {
-      "app_import_observed": false,
-      "declared_version": "2.9.0.post0",
-      "dependency_topology": "flat_unverified",
-      "distribution_hash": null,
-      "installed_version": null,
-      "name": "python-dateutil",
-      "vulnerability_review": "pending"
-    },
-    {
       "app_import_observed": true,
       "declared_version": "1.2.2",
       "dependency_topology": "flat_unverified",
@@ -1030,15 +985,6 @@
       "distribution_hash": null,
       "installed_version": null,
       "name": "python-multipart",
-      "vulnerability_review": "pending"
-    },
-    {
-      "app_import_observed": false,
-      "declared_version": "1.17.0",
-      "dependency_topology": "flat_unverified",
-      "distribution_hash": null,
-      "installed_version": null,
-      "name": "six",
       "vulnerability_review": "pending"
     },
     {

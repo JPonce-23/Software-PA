@@ -52,7 +52,9 @@ class SupplyChainTests(unittest.TestCase):
         self.assertEqual(json.dumps(one,sort_keys=True),json.dumps(two,sort_keys=True))
         self.assertEqual(one['assessment'],'incomplete_requires_qa')
         self.assertTrue(one['local_integrity_ok'])
-        self.assertEqual(len(one['python']),38);self.assertEqual(len(one['node']['locked']),0)
+        self.assertEqual(len(one['python']),32);self.assertEqual(len(one['node']['locked']),0)
+        self.assertTrue({'passlib','pandas','numpy','python-dateutil','six','aiofiles'}.isdisjoint(
+            row['name'] for row in one['python']))
         self.assertEqual(one['node']['source_status'],'absent_retired')
         self.assertEqual(len(one['vendors']['files']),21)
         parsers = {row['name']: row for row in one['python'] if row['name'] in ('pypdf', 'pillow')}
