@@ -899,7 +899,7 @@
     },
     {
       "app_import_observed": true,
-      "declared_version": "6.21.4",
+      "declared_version": "7.4.2",
       "dependency_topology": "flat_unverified",
       "distribution_hash": null,
       "installed_version": null,

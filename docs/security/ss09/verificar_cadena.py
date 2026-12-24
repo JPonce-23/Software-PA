@@ -346,7 +346,7 @@ def audit(root):
         and native[0]['reference'].startswith('postgis/postgis:15-3.7@')
         and native[0]['reference']==json.loads(sources['docs/security/ss09/perfiles-despliegue-propuestos.json'])['profiles']['ssalfer_candidate']['database_candidate_reference']
         and hashlib.sha256(read_bytes(root,'backend/requirements.txt')).hexdigest()
-            =='5c66892c73187397596d26c08ad38ace05efca1fbc5a46d1eb2ea6b87719184e')
+            =='c43a1fba8c74779d64e793100e86cf0d15bed944d6c9ffb4d6c0bb2f872c7546')
 
     ignore=sources['backend/.dockerignore'];patterns={s.strip() for s in ignore.splitlines() if s.strip() and not s.lstrip().startswith('#')}
     docker=sources['backend/Dockerfile'];ssalfer=sources['frontend-ssalfer/deploy/Dockerfile']

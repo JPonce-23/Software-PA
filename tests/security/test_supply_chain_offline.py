@@ -64,7 +64,7 @@ class SupplyChainTests(unittest.TestCase):
         self.assertEqual(len(one['vendors']['files']),21)
         parsers = {row['name']: row for row in one['python'] if row['name'] in ('pypdf', 'pillow')}
         self.assertEqual({name: row['declared_version'] for name, row in parsers.items()},
-                         {'pypdf': '6.21.4', 'pillow': '13.0.0'})
+                         {'pypdf': '7.4.2', 'pillow': '13.0.0'})
         self.assertTrue(all(row['app_import_observed'] for row in parsers.values()))
         self.assertTrue(all(p['installed_version'] is None and p['distribution_hash'] is None for p in one['python']))
         self.assertTrue(all(p['installed_version'] is None and not p['distribution_bytes_verified'] for p in one['node']['locked']))
