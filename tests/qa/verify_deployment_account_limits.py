@@ -1,11 +1,11 @@
 import os,ssl
-import httpx
+import httpx2
 from sqlalchemy import text
 from app.database import engine
 assert os.getenv('PR6_DEPLOY_QA')=='SYNTHETIC_DISPOSABLE_ONLY'
 with engine.connect()as db:
     assert db.execute(text("SELECT current_setting('cluster_name')")).scalar_one()=='pr6-deployment-disposable'
-with httpx.Client(base_url='https://ssalfer.qa.invalid',verify=ssl.create_default_context(cafile='/qa/fullchain.pem'),trust_env=False,headers={'Origin':'https://ssalfer.qa.invalid'})as c:
+with httpx2.Client(base_url='https://ssalfer.qa.invalid',verify=ssl.create_default_context(cafile='/qa/fullchain.pem'),trust_env=False,headers={'Origin':'https://ssalfer.qa.invalid'})as c:
     for _ in range(5):
         r=c.post('/api/auth/sesiones',data={'username':'locked@example.invalid','password':'synthetic-wrong'});assert r.status_code==401,r.status_code
     r=c.post('/api/auth/sesiones',data={'username':'locked@example.invalid','password':os.environ['QA_PASSWORD']});assert r.status_code==401,r.status_code

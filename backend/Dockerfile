@@ -26,6 +26,9 @@ COPY native/check-gdal.py /usr/local/lib/software-pa/check-gdal.py
 RUN python /usr/local/lib/software-pa/check-gdal.py
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
+COPY requirements-test.txt .
+ARG INSTALL_TEST_DEPS=false
+RUN if [ "$INSTALL_TEST_DEPS" = true ]; then pip install --no-cache-dir -r requirements.txt -r requirements-test.txt; fi
 
 RUN groupadd --gid 10001 ssalfer && useradd --uid 10001 --gid ssalfer --no-create-home ssalfer
 

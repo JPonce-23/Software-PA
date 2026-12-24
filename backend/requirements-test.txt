@@ -1,0 +1,8 @@
+# Solo pruebas. Instalar junto con requirements.txt.
+httpcore2==2.18.1
+httpx2==2.18.1
+iniconfig==2.3.0
+pluggy==1.6.0
+Pygments==2.20.0
+pytest==9.1.1
+truststore==0.10.5

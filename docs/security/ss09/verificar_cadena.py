@@ -19,7 +19,7 @@ from urllib.parse import urlsplit
 
 MAX_SOURCE_BYTES=8*1024*1024
 VENDOR_PREFIX='frontend-ssalfer/js/vendor/'
-SOURCES=('backend/requirements.txt','backend/tests/requirements-convenio-report.txt','backend/Dockerfile','backend/.dockerignore',
+SOURCES=('backend/requirements.txt','backend/requirements-test.txt','backend/tests/requirements-convenio-report.txt','backend/Dockerfile','backend/.dockerignore',
  'frontend-ssalfer/.dockerignore','frontend-ssalfer/deploy/Dockerfile','docker-compose.yml','docker-compose.dev.yml',
  'docker-compose.prod.yml','docker-compose.ssalfer.yml',
  'backend/tests/convenio_report_compose.yml','backend/tests/lineage_compose.yml',
@@ -32,7 +32,7 @@ LEGACY_SOURCES=('frontend/package.json','frontend/package-lock.json','frontend/D
 APP_IMPORTS={'PIL':'pillow','pypdf':'pypdf','fastapi':'fastapi','sqlalchemy':'sqlalchemy','pydantic':'pydantic',
  'geoalchemy2':'geoalchemy2','psycopg2':'psycopg2-binary','bcrypt':'bcrypt',
  'dotenv':'python-dotenv','pandas':'pandas','numpy':'numpy','openpyxl':'openpyxl',
- 'httpx':'httpx','aiofiles':'aiofiles','starlette':'starlette','passlib':'passlib'}
+ 'httpx2':'httpx2','aiofiles':'aiofiles','starlette':'starlette','passlib':'passlib'}
 IMAGE_ROOTS={'python','node','nginx','postgis/postgis','dpage/pgadmin4','software-pa-backend'}
 ALLOWED_SERVICES={'backend','frontend','frontend_ssalfer','db','pgadmin','worker','tls_proxy'}
 REQUIRED_IGNORE={'.env','.env.*','**/.env','**/.env.*','.git','**/.git','.ssh','**/.ssh',
@@ -346,7 +346,7 @@ def audit(root):
         and native[0]['reference'].startswith('postgis/postgis:15-3.7@')
         and native[0]['reference']==json.loads(sources['docs/security/ss09/perfiles-despliegue-propuestos.json'])['profiles']['ssalfer_candidate']['database_candidate_reference']
         and hashlib.sha256(read_bytes(root,'backend/requirements.txt')).hexdigest()
-            =='33c87d506c0eec3adc1c63d97b02fca710a4ccb8e2d1f8c03d522e0e819285f3')
+            =='5c66892c73187397596d26c08ad38ace05efca1fbc5a46d1eb2ea6b87719184e')
 
     ignore=sources['backend/.dockerignore'];patterns={s.strip() for s in ignore.splitlines() if s.strip() and not s.lstrip().startswith('#')}
     docker=sources['backend/Dockerfile'];ssalfer=sources['frontend-ssalfer/deploy/Dockerfile']
@@ -396,7 +396,7 @@ def audit(root):
         'TLS_SERVICE_OR_CONTEXT_DRIFT','TLS_BUILD_POLICY_DRIFT','TLS_LOCAL_INTEGRITY_FAILURE'))
     return dict(schema_version=1,scope='local_declarations_not_installed_sbom_or_deployment',
         assessment='incomplete_requires_qa',local_integrity_ok=not integrity_failure,
-        python=py,qa_python=python_inventory(sources['backend/tests/requirements-convenio-report.txt']),
+        python=py,qa_python=python_inventory(sources['backend/requirements-test.txt']+'\n'+sources['backend/tests/requirements-convenio-report.txt']),
         node=node,vendors=vendors,images=images,
         exceljs=exceljs,native=native,
         contexts=dict(backend=context,ssalfer_selective_copy=('COPY . ' not in ssalfer and 'COPY Index.html dashboard.html' in ssalfer),

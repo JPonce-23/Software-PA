@@ -782,15 +782,6 @@
     },
     {
       "app_import_observed": false,
-      "declared_version": "2026.10.19",
-      "dependency_topology": "flat_unverified",
-      "distribution_hash": null,
-      "installed_version": null,
-      "name": "certifi",
-      "vulnerability_review": "pending"
-    },
-    {
-      "app_import_observed": false,
       "declared_version": "8.4.2",
       "dependency_topology": "flat_unverified",
       "distribution_hash": null,
@@ -845,38 +836,11 @@
     },
     {
       "app_import_observed": false,
-      "declared_version": "1.0.9",
-      "dependency_topology": "flat_unverified",
-      "distribution_hash": null,
-      "installed_version": null,
-      "name": "httpcore",
-      "vulnerability_review": "pending"
-    },
-    {
-      "app_import_observed": false,
-      "declared_version": "0.28.1",
-      "dependency_topology": "flat_unverified",
-      "distribution_hash": null,
-      "installed_version": null,
-      "name": "httpx",
-      "vulnerability_review": "pending"
-    },
-    {
-      "app_import_observed": false,
       "declared_version": "3.18",
       "dependency_topology": "flat_unverified",
       "distribution_hash": null,
       "installed_version": null,
       "name": "idna",
-      "vulnerability_review": "pending"
-    },
-    {
-      "app_import_observed": false,
-      "declared_version": "2.3.0",
-      "dependency_topology": "flat_unverified",
-      "distribution_hash": null,
-      "installed_version": null,
-      "name": "iniconfig",
       "vulnerability_review": "pending"
     },
     {
@@ -907,15 +871,6 @@
       "vulnerability_review": "pending"
     },
     {
-      "app_import_observed": false,
-      "declared_version": "1.6.0",
-      "dependency_topology": "flat_unverified",
-      "distribution_hash": null,
-      "installed_version": null,
-      "name": "pluggy",
-      "vulnerability_review": "pending"
-    },
-    {
       "app_import_observed": true,
       "declared_version": "2.9.12",
       "dependency_topology": "flat_unverified",
@@ -943,30 +898,12 @@
       "vulnerability_review": "pending"
     },
     {
-      "app_import_observed": false,
-      "declared_version": "2.20.0",
-      "dependency_topology": "flat_unverified",
-      "distribution_hash": null,
-      "installed_version": null,
-      "name": "pygments",
-      "vulnerability_review": "pending"
-    },
-    {
       "app_import_observed": true,
       "declared_version": "6.21.4",
       "dependency_topology": "flat_unverified",
       "distribution_hash": null,
       "installed_version": null,
       "name": "pypdf",
-      "vulnerability_review": "pending"
-    },
-    {
-      "app_import_observed": false,
-      "declared_version": "9.1.1",
-      "dependency_topology": "flat_unverified",
-      "distribution_hash": null,
-      "installed_version": null,
-      "name": "pytest",
       "vulnerability_review": "pending"
     },
     {
@@ -1035,11 +972,67 @@
   ],
   "qa_python": [
     {
+      "declared_version": "2.18.1",
+      "dependency_topology": "flat_unverified",
+      "distribution_hash": null,
+      "installed_version": null,
+      "name": "httpcore2",
+      "vulnerability_review": "pending"
+    },
+    {
+      "declared_version": "2.18.1",
+      "dependency_topology": "flat_unverified",
+      "distribution_hash": null,
+      "installed_version": null,
+      "name": "httpx2",
+      "vulnerability_review": "pending"
+    },
+    {
+      "declared_version": "2.3.0",
+      "dependency_topology": "flat_unverified",
+      "distribution_hash": null,
+      "installed_version": null,
+      "name": "iniconfig",
+      "vulnerability_review": "pending"
+    },
+    {
       "declared_version": "4.10.3",
       "dependency_topology": "flat_unverified",
       "distribution_hash": null,
       "installed_version": null,
       "name": "jsonschema",
+      "vulnerability_review": "pending"
+    },
+    {
+      "declared_version": "1.6.0",
+      "dependency_topology": "flat_unverified",
+      "distribution_hash": null,
+      "installed_version": null,
+      "name": "pluggy",
+      "vulnerability_review": "pending"
+    },
+    {
+      "declared_version": "2.20.0",
+      "dependency_topology": "flat_unverified",
+      "distribution_hash": null,
+      "installed_version": null,
+      "name": "pygments",
+      "vulnerability_review": "pending"
+    },
+    {
+      "declared_version": "9.1.1",
+      "dependency_topology": "flat_unverified",
+      "distribution_hash": null,
+      "installed_version": null,
+      "name": "pytest",
+      "vulnerability_review": "pending"
+    },
+    {
+      "declared_version": "0.10.5",
+      "dependency_topology": "flat_unverified",
+      "distribution_hash": null,
+      "installed_version": null,
+      "name": "truststore",
       "vulnerability_review": "pending"
     }
   ],
