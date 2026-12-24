@@ -54,6 +54,44 @@ jobs:
             esac
           done
 
+  backend-images:
+    name: Backend runtime and test images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and verify runtime without test dependencies
+        run: |
+          docker build -t ssalfer-ci:runtime backend
+          docker run --rm --network none --read-only ssalfer-ci:runtime python -B -m pip --disable-pip-version-check --no-cache-dir check
+          docker run --rm --network none --read-only ssalfer-ci:runtime python -B /usr/local/lib/software-pa/check-gdal.py
+          docker run --rm -i --network none --read-only --tmpfs /tmp:rw,nosuid,size=64m \
+            -e APP_ENV=test -e DB_HOST=disabled -e DB_PORT=5432 -e DB_NAME=offline \
+            -e DB_RUNTIME_USER=synthetic -e DB_RUNTIME_PASSWORD=synthetic \
+            -e SECRET_KEY=synthetic-image-check-no-database-connection \
+            ssalfer-ci:runtime python -B - runtime < tests/ci/check_image.py
+      - name: Build and verify test image with pytest and TestClient
+        run: |
+          docker build --build-arg INSTALL_TEST_DEPS=true -t ssalfer-ci:test backend
+          docker run --rm --network none --read-only ssalfer-ci:test python -B -m pip --disable-pip-version-check --no-cache-dir check
+          docker run --rm -i --network none --read-only --tmpfs /tmp:rw,nosuid,size=64m \
+            ssalfer-ci:test python -B - test < tests/ci/check_image.py
+
+  python-advisories:
+    name: Python dependency advisories (OSV)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check pinned runtime and test packages
+        run: |
+          python3 -B -m unittest discover -s tests/ci -p 'test_osv.py'
+          python3 -B tests/ci/check_osv.py
+
   ssalfer-node:
     name: SSALFER Node regressions
     runs-on: ubuntu-24.04
