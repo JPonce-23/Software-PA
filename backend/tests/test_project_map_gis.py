@@ -196,6 +196,11 @@ def test_current_ddv_and_legacy_trace_are_independent_layers(transactional_api, 
     }).json()
     for offset in (0, 4):
         current = confirm_geometry(api, stage_geometry(api, tmp_path, project_id, "ddv", None, offset), "ddv")
+        url = f"/api/proyectos/{project_id}/mapa?incluir_trazos=false&simplificar_ddv=true"
+        for _ in range(2):
+            preview, = api("GET", url).json()["features"]
+            assert preview["properties"]["id"] == current["reporte"]["id_derecho_via"]
+            assert_geometry(transactional_api["connection"], preview["geometry"], offset)
     result = api("GET", f"/api/proyectos/{project_id}/mapa").json()
     assert {f["id"] for f in result["features"]} == {
         f"trazo_proyecto:{trace['id_trazo']}",
@@ -203,6 +208,58 @@ def test_current_ddv_and_legacy_trace_are_independent_layers(transactional_api, 
     }
     assert_geometry(transactional_api["connection"], map_features(api, project_id, "ddv")[0]["geometry"], 4)
     assert next(f for f in result["features"] if f["properties"]["tipo"] == "trazo_proyecto")["geometry"]["type"] == "MultiLineString"
+
+
+def test_ddv_preview_preserves_source_and_respects_withdrawal(transactional_api):
+    api = transactional_api["request"]
+    pid = project(api)
+    with transactional_api["session_factory"]() as db:
+        actor = db.query(models.Usuario).filter_by(rol="admin", activo=True).first()
+        set_audit_context(db, actor.id_usuario)
+        db.add(models.DerechoViaProyecto(
+            id_proyecto=pid, version=1, es_vigente=True, creado_por=actor.id_usuario,
+            # El segundo componente colapsaría al redondear a 9 decimales.
+            fuente="QA", geometria_poligono=(
+                "SRID=4326;MULTIPOLYGON(((0 0,0 1,0 2,2 2,2 0,0 0)),"
+                "((3 0,3 1,3.0000000001 1,3 0)))"
+            ),
+        ))
+        db.commit()
+    url = f"/api/proyectos/{pid}/mapa"
+    preview = url + "?simplificar_ddv=true"
+    original, = api("GET", url).json()["features"]
+    simple, = api("GET", preview).json()["features"]
+    assert simple["properties"] == original["properties"]
+    assert len(simple["geometry"]["coordinates"][0][0]) == 5
+    assert len(original["geometry"]["coordinates"][0][0]) == 6
+    for feature in (simple, original):
+        assert len(feature["geometry"]["coordinates"]) == 2
+        assert transactional_api["connection"].scalar(
+            text("SELECT ST_IsValid(ST_GeomFromGeoJSON(:geometry))"),
+            {"geometry": json.dumps(feature["geometry"])},
+        )
+    assert api("GET", preview).json()["features"] == [simple]
+    assert api("GET", url).json()["features"] == [original]
+    with transactional_api["session_factory"]() as db:
+        row = db.query(models.DerechoViaProyecto).filter_by(id_proyecto=pid).one()
+        set_audit_context(db, row.creado_por)
+        row.es_vigente = False
+        row.actualizado_por = row.creado_por
+        db.commit()
+    assert api("GET", preview).json()["features"] == []
+
+
+def test_map_encodes_labels_separately_from_postgis_geometry(transactional_api):
+    api = transactional_api["request"]
+    pid = project(api)
+    nid, _ = nucleus(transactional_api, pid)
+    label = 'Peña "A" \\ "} , "geometry": null'
+    parcel_id = parcel(transactional_api, nid, label, geometry=LEGACY_WKT)
+    link_parcel(transactional_api, pid, nid, parcel_id)
+    features = map_features(api, pid, "parcela")
+    assert len(features) == 1
+    assert features[0]["properties"]["nombre"] == label
+    assert_geometry(transactional_api["connection"], features[0]["geometry"], 20)
 
 
 def test_map_preserves_project_authorization(transactional_api):
@@ -217,6 +274,10 @@ def test_map_preserves_project_authorization(transactional_api):
             id_usuario=operator['id_usuario'], rol="operador", activo=True,
         )
         assert api("GET", f"/api/proyectos/{allowed}/mapa").json()["type"] == "FeatureCollection"
+        assert api("GET", f"/api/proyectos/{allowed}/mapa/resumen").json() == {
+            "nucleos": 0, "parcelas": 0, "afectaciones": 0, "superficie": "0", "sin_superficie": 0,
+        }
         api("GET", f"/api/proyectos/{forbidden}/mapa", expected=403)
+        api("GET", f"/api/proyectos/{forbidden}/mapa/resumen", expected=403)
     finally:
         app.dependency_overrides[auth.get_current_user] = original

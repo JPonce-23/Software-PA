@@ -4,6 +4,7 @@ import csv
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -264,7 +265,8 @@ def test_shell_from_other_directory_validates_before_database(tmp_path):
                             cwd=tmp_path, capture_output=True, text=True,
                             env={**os.environ, "PYTHON_BIN": sys.executable})
     assert result.returncode == 1
-    assert "Manifiesto inexistente" in result.stderr
+    assert result.stdout == ""
+    assert re.fullmatch(r"ERROR \[RAN_SYNC_INPUT_ERROR\] correlacion=[0-9a-f]{32}\n", result.stderr)
 
 
 def test_importer_json_missing_file_is_machine_readable(tmp_path, capsys):

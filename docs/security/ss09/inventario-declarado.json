@@ -678,7 +678,7 @@
       "actual_digest_verified": false,
       "immutable_reference": true,
       "platform": "not_observed",
-      "reference": "postgis/postgis:15-3.6@sha256:91098df530c92202d69193ded45dd47e6d0b6a3117a6398b0abe2be365f23550",
+      "reference": "postgis/postgis:15-3.7@sha256:c131f01fe8137c8a4c3a1fd850c473a3c98ea29263f0f558e4eeb921ad5cb619",
       "review": "digest_reference_only",
       "source": "backend/tests/convenio_report_compose.yml"
     },

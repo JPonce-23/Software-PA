@@ -364,6 +364,12 @@ class EndpointASGITests(unittest.TestCase):
         self.client=TestClient(self.app);self.addCleanup(self.client.close)
         self.url='/documentos/versiones/1/descarga';self.headers={'Authorization':'Bearer synthetic'}
 
+    def test_download_openapi_has_distinct_operation_ids(self):
+        path = '/documentos/versiones/{id_version}/descarga'
+        operations = self.app.openapi()['paths'][path]
+        self.assertEqual(set(operations), {'get', 'head'})
+        self.assertNotEqual(operations['get']['operationId'], operations['head']['operationId'])
+
     def test_actual_get_endpoint_binary_and_security_headers_without_sql_writes(self):
         before=vars(self.version).copy();response=self.client.get(self.url,headers=self.headers)
         self.assertEqual(response.status_code,200);self.assertEqual(response.content,self.fixture.content)

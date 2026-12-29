@@ -320,6 +320,22 @@ def test_caso_j_actividad_periodos_separados(api, target_domain):
     assert len(jan) == 1 and jan[0]["realizado"] == 1 and jan[0]["programado"] == 0 and jan[0]["trimestre"] == 1
 
 
+def test_hito_programado_y_realizado_mismo_mes(api, target_domain):
+    project, pn = _isolated_pn(api, target_domain)
+    pid = project["id_proyecto"]
+    api("POST", f"/api/proyecto-nucleo/{pn['id_proyecto_nucleo']}/actividades", expected=201, json={
+        "tipo_actividad": "sensibilizacion",
+        "id_tipo_cop_operativo": _catalog(api, "tipo_cop_operativo")["ORIGEN"],
+        "fecha_programada": "2026-01-05", "fecha_realizada": "2026-01-05",
+    })
+    indicador = "sensibilizacion_ORIGEN"
+    periodo, = _get_periodic(api, pid, anio=2026, mes=1, indicador=indicador)
+    filas = api("GET", f"/api/dashboard/kpi?id_proyecto={pid}&anio=2026").json()
+    kpi, = [fila for fila in filas if fila["indicador"] == indicador]
+    for fila in (kpi, periodo):
+        assert fila["programado"] == fila["realizado"] == fila["cantidad"] == 1
+
+
 def test_caso_k_convenio_periodos_separados(api, target_domain):
     """CASO K: Convenio programado Q1, firmado Q2 -> periodos separados."""
     project, pn = _isolated_pn(api, target_domain)

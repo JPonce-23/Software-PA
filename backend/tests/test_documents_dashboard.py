@@ -31,11 +31,16 @@ def test_document_version_is_immutable_and_downloadable(
         files={"archivo": ("soporte-qa.pdf", content, "application/pdf")},
     )
     assert duplicate.status_code == 409
-    downloaded = client.get(
-        f"/api/documentos/versiones/{version['id_documento_version']}/descarga"
-    )
+    url = f"/api/documentos/versiones/{version['id_documento_version']}/descarga"
+    downloaded = client.get(url)
     assert downloaded.status_code == 200
     assert downloaded.content == content
+    metadata = client.head(url)
+    assert metadata.status_code == 200
+    assert metadata.content == b""
+    assert int(metadata.headers["content-length"]) == len(content)
+    for header in ("content-type", "content-disposition", "etag", "cache-control"):
+        assert metadata.headers[header] == downloaded.headers[header]
 
 
 def test_dashboard_does_not_multiply_many_to_many(api, target_domain):

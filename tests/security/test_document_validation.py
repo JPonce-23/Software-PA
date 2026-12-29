@@ -2,6 +2,7 @@
 
 import ast
 import asyncio
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 import hashlib
 import io
@@ -11,6 +12,7 @@ import re
 import struct
 import sys
 import tempfile
+import threading
 from types import SimpleNamespace
 import unittest
 from unittest.mock import MagicMock, patch
@@ -247,7 +249,8 @@ def service_functions():
         db.connection.return_value.get_isolation_level.return_value = 'READ COMMITTED'
         db.execute.return_value.scalar_one_or_none.return_value = 7
         return lambda: db
-    ns = dict(_UPLOAD_MEMORY_SLOTS=__import__('threading').BoundedSemaphore(2), logging=__import__('logging'), run_in_threadpool=run_in_threadpool, asyncio=asyncio, CancelScope=CancelScope, operations=JournalDouble(),
+    ns = dict(_UPLOAD_MEMORY_SLOTS=threading.BoundedSemaphore(2), _UPLOAD_WAIT_SECONDS=0.02,
+        logging=__import__('logging'), run_in_threadpool=run_in_threadpool, asyncio=asyncio, CancelScope=CancelScope, operations=JournalDouble(),
         DBAPIError=DBAPIError, IntegrityError=IntegrityError, SQLTimeoutError=SQLTimeoutError,
         inspect=lambda user: SimpleNamespace(identity=(user.id_usuario,)),
         _upload_sessions=sessions, _upload_actor=MagicMock(), select=MagicMock(), text=MagicMock(),
@@ -376,6 +379,26 @@ class IntegrationBoundaryTests(unittest.TestCase):
 class UploadAdmissionTests(unittest.TestCase):
     setUp = IntegrationBoundaryTests.setUp
     upload = IntegrationBoundaryTests.upload
+
+    def test_waiting_upload_resumes_when_a_slot_opens(self):
+        gate = self.ns['_UPLOAD_MEMORY_SLOTS']
+        self.ns['_UPLOAD_WAIT_SECONDS'] = 3
+        waiting = threading.Event()
+        acquire = gate.acquire
+
+        def observed(*, timeout):
+            self.assertEqual(timeout, 3)
+            waiting.set()
+            return acquire(timeout=timeout)
+
+        with gate, ThreadPoolExecutor(1) as pool, patch.object(gate, 'acquire', observed):
+            with gate:
+                result = pool.submit(self.upload, minimal_pdf())
+                self.assertTrue(waiting.wait(2))
+                self.ns['operations'].reserve.assert_not_called()
+            self.assertEqual(result.result(timeout=5).numero_version, 1)
+            self.ns['operations'].reserve.assert_called_once()
+
     def test_busy_upload_never_reads_or_reserves_a_full_input(self):
         gate = self.ns['_UPLOAD_MEMORY_SLOTS']
         gate.acquire(); gate.acquire()
@@ -386,6 +409,7 @@ class UploadAdmissionTests(unittest.TestCase):
                 self.ns['_store_version_worker'](self.db, 7, upload, 3, uuid.uuid4(), True)
             self.assertEqual(caught.exception.status_code, 503)
             self.assertEqual(caught.exception.headers['X-Document-Error-Code'], 'DOCUMENT_INSPECTION_BUSY')
+            self.assertEqual(caught.exception.headers['Retry-After'], '2')
             stream.read.assert_not_called()
             self.ns['operations'].reserve.assert_not_called()
         finally:

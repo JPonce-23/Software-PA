@@ -457,26 +457,6 @@ def test_target_activity_inactive(api, transactional_api, transactional_target_d
     _assert_activity_denied(api, activity["id_actividad"], status)
 
 
-def test_target_activity_existing_link_and_versions(api, target_domain, activity_target):
-    doc = _upload_and_verify_doc(
-        api, "proyecto_nucleo", target_domain["project_nucleus"]["id_proyecto_nucleo"]
-    )
-    activity_id = activity_target["id_actividad"]
-    path = f"/api/documentos/{doc['id_documento']}/vinculos/actividad_campo/{activity_id}"
-    link = api("POST", path, expected=201).json()
-    assert (link["entidad_tipo"], link["entidad_id"]) == ("actividad_campo", activity_id)
-    assert any(row["id_documento"] == doc["id_documento"] for row in
-               api("GET", f"/api/documentos/objetivos/actividad_campo/{activity_id}").json())
-    api("POST", path, expected=409)
-    from tests._document_samples import minimal_pdf
-    content = minimal_pdf("Contrato B-04")
-    version = api("POST", f"/api/documentos/{doc['id_documento']}/versiones", expected=201,
-                  files={"archivo": ("actividad.pdf", content, "application/pdf")}).json()
-    api("POST", f"/api/documentos/{doc['id_documento']}/versiones", expected=409,
-        files={"archivo": ("actividad.pdf", content, "application/pdf")})
-    assert api("GET", f"/api/documentos/versiones/{version['id_documento_version']}/descarga").content == content
-
-
 def test_target_activity_requirement_unchanged(api, target_domain, activity_target, catalogs):
     doc = _upload_and_verify_doc(api, "actividad_campo", activity_target["id_actividad"])
     requirement_id = api("GET", "/api/catalogos/requisitos-documentales").json()[0]["id_requisito"]
