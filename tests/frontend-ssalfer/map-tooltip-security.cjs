@@ -205,7 +205,7 @@ test('the real API/GeoJSON loader keeps geometry and literal labels, and discard
     vm.runInContext(section(source, '    async function cargarMapaDeProyecto(',
         '    /* =====================================================\n       RESUMEN DEL PROYECTO'), h.context);
     const result = await h.context.cargarMapaDeProyecto(h.project, 1);
-    assert.deepEqual(urls, ['/proyectos/7/mapa']);
+    assert.deepEqual(urls, ['/proyectos/7/mapa?incluir_trazos=false&simplificar_ddv=true']);
     assert.equal(result.total, 3);
     assert.equal(result.agregadas, 3);
     assert.equal(result.geojson, data);

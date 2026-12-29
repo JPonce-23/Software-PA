@@ -31,9 +31,11 @@ class HTTPErrorCodeTests(unittest.TestCase):
         gate = service._UPLOAD_MEMORY_SLOTS
         gate.acquire(); gate.acquire()
         try:
-            with patch.object(service, 'validate_document', side_effect=AssertionError('must not read/inspect')):
+            with patch.object(service, '_UPLOAD_WAIT_SECONDS', 0.02), patch.object(
+                    service, 'validate_document', side_effect=AssertionError('must not read/inspect')):
                 response = c.post(c.key)
             self.code(response, 'DOCUMENT_INSPECTION_BUSY', 503)
+            self.assertEqual(response.headers['Retry-After'], '2')
             self.assertEqual(c.fake.records, {})
             self.assertFalse(c.files())
         finally:

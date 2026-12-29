@@ -2,10 +2,12 @@
 
 import json
 from datetime import date, datetime
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, Response, UploadFile
-from sqlalchemy.orm import Session
+from pydantic import Field
+from sqlalchemy import func
+from sqlalchemy.orm import Session, defer, raiseload
 
 from .. import auth, models, schemas
 from ..database import get_db
@@ -39,14 +41,16 @@ def list_imports(
     db: Session = Depends(get_db),
     user: models.Usuario = Depends(require_gis_management),
 ):
-    require_project_access(db, user, id_proyecto)
-    query = db.query(models.ImportacionArchivo).filter(
+    require_project_access(db, user, id_proyecto, load_details=False)
+    query = db.query(models.ImportacionArchivo).options(raiseload("*")).filter(
         models.ImportacionArchivo.id_proyecto == id_proyecto,
     )
     if not incluir_inactivas:
         query = query.filter(models.ImportacionArchivo.activo.is_(True))
     response.headers["X-Total-Count"] = str(query.count())
-    return query.order_by(models.ImportacionArchivo.fecha_carga.desc()).offset(skip).limit(limit).all()
+    return query.order_by(
+        models.ImportacionArchivo.fecha_carga.desc(), models.ImportacionArchivo.id_importacion.desc(),
+    ).offset(skip).limit(limit).all()
 
 
 @router.post(
@@ -178,7 +182,9 @@ def get_import(
     db: Session = Depends(get_db),
     user: models.Usuario = Depends(require_gis_management),
 ):
-    return service.require_import_access(db, id_importacion, user, incluir_inactivas=incluir_inactivas)
+    return service.require_import_access(
+        db, id_importacion, user, incluir_inactivas=incluir_inactivas, load_details=False,
+    )
 
 
 @router.get(
@@ -196,14 +202,20 @@ def preview_features(
     db: Session = Depends(get_db),
     user: models.Usuario = Depends(require_gis_management),
 ):
-    service.require_import_access(db, id_importacion, user, incluir_inactivas=incluir_inactivas)
+    service.require_import_access(
+        db, id_importacion, user, incluir_inactivas=incluir_inactivas, load_details=False,
+    )
     query = db.query(models.ImportacionFeature).filter(
         models.ImportacionFeature.id_importacion == id_importacion
     )
     if estado_conciliacion is not None:
         query = query.filter(models.ImportacionFeature.estado_conciliacion == estado_conciliacion)
-    response.headers["X-Total-Count"] = str(query.count())
-    records = query.order_by(models.ImportacionFeature.indice_feature).offset(skip).limit(limit).all()
+    response.headers["X-Total-Count"] = str(query.with_entities(models.ImportacionFeature.id_importacion_feature).count())
+    records = query.options(
+        defer(models.ImportacionFeature.geometria_original, raiseload=True),
+        defer(models.ImportacionFeature.geometria_normalizada, raiseload=True),
+        defer(models.ImportacionFeature.geometria_trabajo, raiseload=True),
+    ).order_by(models.ImportacionFeature.indice_feature).offset(skip).limit(limit).all()
     return reads.feature_previews(db, records)
 
 
@@ -266,15 +278,37 @@ def get_feature_decisions(id_importacion: int, id_feature: int, incluir_inactiva
     return reads.with_actor(db, records, schemas.DecisionGisResponse)
 
 
+def _geometries(db, user, id_importacion, ids, incluir_inactivas):
+    service.require_import_access(
+        db, id_importacion, user, incluir_inactivas=incluir_inactivas, load_details=False,
+    )
+    feature = models.ImportacionFeature
+    rows = db.query(
+        feature.id_importacion_feature, func.ST_AsGeoJSON(feature.geometria_normalizada, 15),
+    ).filter(feature.id_importacion == id_importacion, feature.id_importacion_feature.in_(ids))
+    return [
+        {"type": "Feature", "id": key, "properties": {}, "geometry": json.loads(geo) if geo else None}
+        for key, geo in rows
+    ]
+
+
+@router.get("/importaciones/{id_importacion}/features/geometrias")
+def get_feature_geometries(
+    id_importacion: int,
+    id_feature: list[Annotated[int, Field(gt=0, le=2**63 - 1)]] = Query(..., min_length=1, max_length=100),
+    incluir_inactivas: bool = Query(False),
+    db: Session = Depends(get_db), user: models.Usuario = Depends(require_gis_management),
+):
+    """Return each matching feature once. Omit missing IDs and IDs from other imports."""
+    return _geometries(db, user, id_importacion, id_feature, incluir_inactivas)
+
+
 @router.get('/importaciones/{id_importacion}/features/{id_feature}/geometria')
 def get_feature_geometry(id_importacion: int,id_feature: int,incluir_inactivas: bool=Query(False), db: Session=Depends(get_db),user: models.Usuario=Depends(require_gis_management)):
-    from sqlalchemy import func
-    service.require_import_access(db,id_importacion,user,incluir_inactivas=incluir_inactivas)
-    row=db.query(models.ImportacionFeature.id_importacion_feature,
-        func.ST_AsGeoJSON(models.ImportacionFeature.geometria_normalizada,15)).filter_by(
-            id_importacion=id_importacion,id_importacion_feature=id_feature).one_or_none()
-    if row is None: raise HTTPException(404,'Feature no encontrada')
-    return {'type':'Feature','id':row[0],'properties':{},'geometry':json.loads(row[1]) if row[1] else None}
+    rows = _geometries(db, user, id_importacion, [id_feature], incluir_inactivas)
+    if not rows:
+        raise HTTPException(404, 'Feature no encontrada')
+    return rows[0]
 
 
 @router.post('/importaciones/{id_importacion}/reconciliar', response_model=schemas.CicloGisResponse, status_code=201)

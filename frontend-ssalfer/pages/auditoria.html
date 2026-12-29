@@ -456,21 +456,25 @@
 
 
                 <div class="auditoria-campo">
-
-                    <label for="cambiosNucleo">
-                        ID núcleo
-                    </label>
-
-                    <input
-                        id="cambiosNucleo"
-                        name="id_nucleo"
-                        type="number"
-                        min="1"
-                        step="1">
-
+                    <label for="buscarNucleo">Buscar núcleo</label>
+                    <input id="buscarNucleo" type="search" maxlength="300" autocomplete="off"
+                           placeholder="Nombre, clave o ID" aria-controls="cambiosNucleo"
+                           aria-describedby="estadoNucleos">
                 </div>
 
-
+                <div class="auditoria-campo auditoria-nucleos">
+                    <label for="cambiosNucleo">Núcleo</label>
+                    <select id="cambiosNucleo" name="id_nucleo" disabled>
+                        <option value="">Todos</option>
+                    </select>
+                    <div class="auditoria-resultados">
+                        <small id="estadoNucleos" role="status"></small>
+                        <button type="button" class="auditoria-btn auditoria-btn-secundario"
+                                id="nucleosAnterior" hidden>Anterior</button>
+                        <button type="button" class="auditoria-btn auditoria-btn-secundario"
+                                id="nucleosSiguiente" hidden>Siguiente</button>
+                    </div>
+                </div>
 
                 <div class="auditoria-campo">
 

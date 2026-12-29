@@ -31,9 +31,10 @@ from .document_errors import (document_error, error_code, DOCUMENT_DUPLICATE,
 ALLOWED_EXTENSIONS = {".pdf", ".docx", ".xlsx", ".jpg", ".jpeg", ".png"}
 MAX_UPLOAD_BYTES = int(os.getenv("MAX_UPLOAD_BYTES", str(25 * 1024 * 1024)))
 # Match the inspector's two slots per worker, but cover the full input lifetime.
-# Reject before reading the spooled upload into RAM; do not queue full files
-# while inspection, SS-12 registration or publication is busy.
+# Wait in the worker before reading the spooled file, without holding a DB
+# connection or reserving an operation. Keep the wait below the API gate's 10 s.
 _UPLOAD_MEMORY_SLOTS = threading.BoundedSemaphore(2)
+_UPLOAD_WAIT_SECONDS = 8.0
 
 
 
@@ -313,13 +314,13 @@ def _store_version_worker(db, document_id, upload, actor_id, request_key, client
     extension = Path(original).suffix.lower()
     if extension not in ALLOWED_EXTENSIONS:
         raise HTTPException(status_code=422, detail="Tipo de archivo no permitido")
-    if not _UPLOAD_MEMORY_SLOTS.acquire(blocking=False):
+    if not _UPLOAD_MEMORY_SLOTS.acquire(timeout=_UPLOAD_WAIT_SECONDS):
         error = DocumentValidationError('DOCUMENT_INSPECTION_BUSY', status=503)
         logging.getLogger(__name__).warning(
             "document_validation_rejected code=%s status=%s correlation=%s",
             error.code, error.status, request_key)
         raise HTTPException(status_code=error.status, detail=error.detail,
-            headers={"X-Document-Error-Code": error.code})
+            headers={"X-Document-Error-Code": error.code, "Retry-After": "2"})
     content = None
     try:
         content = upload.file.read(MAX_UPLOAD_BYTES + 1)

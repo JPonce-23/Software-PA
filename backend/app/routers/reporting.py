@@ -4,7 +4,7 @@ import json
 import time
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
-from fastapi.responses import StreamingResponse
+from fastapi.responses import Response, StreamingResponse
 from pydantic import PositiveInt
 from sqlalchemy import and_, case, column, exists, func, literal, table
 from sqlalchemy.orm import Session
@@ -13,6 +13,7 @@ from .. import auth, models, schemas
 from ..database import get_db
 from ..services.access import authorized_project_ids, require_project_access, require_project_nucleus_access
 from ..services import convenio_reports, dashboard_summary, map_summary
+from ..services.project_overview import project_overview
 from ..services import report_references as report_references_service
 from ..services import report_limits, dashboard_csv
 
@@ -25,7 +26,6 @@ READ_ROLES = ["admin", "operador", "visualizador", "geografo"]
 def expanded_project_summary(id_proyecto: int, db: Session = Depends(get_db),
                              user=Depends(auth.RoleChecker(["admin", "operador", "visualizador"]))):
     require_project_access(db, user, id_proyecto, load_details=False)
-    from ..services.project_overview import project_overview
     return project_overview(db, id_proyecto)
 
 
@@ -179,7 +179,7 @@ def _dashboard_query(
 ):
     query = db.query(models.DashboardKpi)
     if project_id is not None:
-        require_project_access(db, user, project_id)
+        require_project_access(db, user, project_id, load_details=False)
         query = query.filter(models.DashboardKpi.id_proyecto == project_id)
     else:
         query = query.filter(
@@ -262,6 +262,19 @@ def dashboard_export_agreements(
     return dashboard_summary.project_export_page(db, id_proyecto, "convenios", despues_de, limit, revision)
 
 
+@router.get("/proyectos/{id_proyecto}/mapa/resumen", response_model=schemas.MapaResumenResponse)
+def map_totals(
+    id_proyecto: int = Path(gt=0),
+    db: Session = Depends(get_db),
+    user: models.Usuario = Depends(auth.RoleChecker(READ_ROLES)),
+):
+    """Totales administrativos con la misma precedencia y cobertura que la ficha."""
+    require_project_access(db, user, id_proyecto, load_details=False)
+    totals = project_overview(db, id_proyecto, map_only=True)
+    area = totals.pop("superficie_ha")
+    return {**totals, "superficie": area if totals["afectaciones"] else 0}
+
+
 @router.get(
     "/proyectos/{id_proyecto}/mapa/indicadores",
     response_model=schemas.MapaIndicadoresResponse,
@@ -312,7 +325,7 @@ def reporte_avance_periodo(
 ):
     query = db.query(models.ReporteAvancePeriodo)
     if id_proyecto is not None:
-        require_project_access(db, user, id_proyecto)
+        require_project_access(db, user, id_proyecto, load_details=False)
         query = query.filter(models.ReporteAvancePeriodo.id_proyecto == id_proyecto)
     else:
         query = query.filter(models.ReporteAvancePeriodo.id_proyecto.in_(authorized_project_ids(db, user)))
@@ -363,7 +376,7 @@ def reporte_resumen_actual(
 ):
     query = db.query(models.ReporteSnapshotActual)
     if id_proyecto is not None:
-        require_project_access(db, user, id_proyecto)
+        require_project_access(db, user, id_proyecto, load_details=False)
         query = query.filter(models.ReporteSnapshotActual.id_proyecto == id_proyecto)
     else:
         query = query.filter(models.ReporteSnapshotActual.id_proyecto.in_(authorized_project_ids(db, user)))
@@ -464,7 +477,7 @@ def reporte_convenios_valores_declarados(
 ):
     query = db.query(models.ConvenioValorDeclarado)
     if id_proyecto is not None:
-        require_project_access(db, user, id_proyecto)
+        require_project_access(db, user, id_proyecto, load_details=False)
         query = query.filter(models.ConvenioValorDeclarado.id_proyecto == id_proyecto)
     else:
         query = query.filter(
@@ -507,7 +520,7 @@ def reporte_convenios_impactos(
 ):
     query = db.query(models.ConvenioImpacto)
     if id_proyecto is not None:
-        require_project_access(db, user, id_proyecto)
+        require_project_access(db, user, id_proyecto, load_details=False)
         query = query.filter(models.ConvenioImpacto.id_proyecto == id_proyecto)
     else:
         query = query.filter(
@@ -553,7 +566,7 @@ def reporte_convenios_impactos_periodo(
 ):
     query = db.query(models.ReporteConvenioImpactoPeriodo)
     if id_proyecto is not None:
-        require_project_access(db, user, id_proyecto)
+        require_project_access(db, user, id_proyecto, load_details=False)
         query = query.filter(
             models.ReporteConvenioImpactoPeriodo.id_proyecto == id_proyecto
         )
@@ -598,7 +611,7 @@ def reporte_convenios_cobertura_impactos(
 ):
     query = db.query(models.ConvenioCoberturaImpacto)
     if id_proyecto is not None:
-        require_project_access(db, user, id_proyecto)
+        require_project_access(db, user, id_proyecto, load_details=False)
         query = query.filter(
             models.ConvenioCoberturaImpacto.id_proyecto == id_proyecto
         )
@@ -648,7 +661,7 @@ def reporte_convenios_colectivos_destino(
 ):
     query = db.query(models.ConvenioColectivoDestino)
     if id_proyecto is not None:
-        require_project_access(db, user, id_proyecto)
+        require_project_access(db, user, id_proyecto, load_details=False)
         query = query.filter(models.ConvenioColectivoDestino.id_proyecto == id_proyecto)
     else:
         query = query.filter(
@@ -687,7 +700,7 @@ def reporte_fifonafe_cobertura(
 ):
     query = db.query(models.FifonafeCobertura)
     if id_proyecto is not None:
-        require_project_access(db, user, id_proyecto)
+        require_project_access(db, user, id_proyecto, load_details=False)
         query = query.filter(models.FifonafeCobertura.id_proyecto == id_proyecto)
     else:
         query = query.filter(
@@ -712,7 +725,7 @@ def reporte_fifonafe_indicador_institucional(
 ):
     query = db.query(models.FifonafeIndicadorInstitucional)
     if id_proyecto is not None:
-        require_project_access(db, user, id_proyecto)
+        require_project_access(db, user, id_proyecto, load_details=False)
         query = query.filter(
             models.FifonafeIndicadorInstitucional.id_proyecto == id_proyecto
         )
@@ -750,6 +763,9 @@ def export_dashboard(
                 scope = [id_proyecto]
             else:
                 scope = authorized_project_ids(db, user)
+            # Compilation of the expanded event view dominates this bounded export.
+            # SET LOCAL expires with the export transaction, including on errors.
+            db.connection().exec_driver_sql("SET LOCAL jit = off")
             query = dashboard_csv.query(db, scope, anio).limit(limits.rows + 1)
             result = db.execute(query.statement, execution_options={"yield_per": limits.batch_rows,
                 "stream_results": True, "max_row_buffer": limits.batch_rows})
@@ -777,25 +793,21 @@ def project_map(
     id_proyecto: int,
     db: Session = Depends(get_db),
     user: models.Usuario = Depends(auth.RoleChecker(READ_ROLES)),
+    incluir_trazos: bool = True,
+    simplificar_ddv: bool = False,
 ):
     require_project_access(db, user, id_proyecto, load_details=False)
-    traces = db.query(
-        models.TrazoProyecto.id_trazo.label("id"),
-        models.TrazoProyecto.version.label("nombre"),
-        func.ST_AsGeoJSON(models.TrazoProyecto.geometria_linea).label("geometry"),
-    ).filter(
-        models.TrazoProyecto.id_proyecto == id_proyecto,
-        models.TrazoProyecto.activo.is_(True),
-    ).all()
-    rights_of_way = db.query(
-        models.DerechoViaProyecto.id_derecho_via.label("id"),
-        models.DerechoViaProyecto.version.label("nombre"),
-        func.ST_AsGeoJSON(models.DerechoViaProyecto.geometria_poligono).label("geometry"),
-    ).filter(
-        models.DerechoViaProyecto.id_proyecto == id_proyecto,
-        models.DerechoViaProyecto.activo.is_(True),
-        models.DerechoViaProyecto.es_vigente.is_(True),
-    ).all()
+    traces = []
+    if incluir_trazos:
+        traces = db.query(
+            models.TrazoProyecto.id_trazo.label("id"),
+            models.TrazoProyecto.version.label("nombre"),
+            func.ST_AsGeoJSON(models.TrazoProyecto.geometria_linea).label("geometry"),
+        ).filter(
+            models.TrazoProyecto.id_proyecto == id_proyecto,
+            models.TrazoProyecto.activo.is_(True),
+        ).all()
+    rights_of_way = map_summary.current_right_of_way(db, id_proyecto, simplificar_ddv)
     # Once a project has versioned a destination, a withdrawal must not bring
     # its global legacy geometry back through the fallback. Other projects keep
     # their own fallback and history. Legacy cancellations are scoped likewise.
@@ -876,23 +888,29 @@ def project_map(
         parcel_geometry.is_not(None),
     ).distinct().all()
 
-    def feature(kind: str, row) -> dict:
-        return {
-            "type": "Feature",
-            "id": f"{kind}:{row.id}",
-            "geometry": json.loads(row.geometry) if row.geometry else None,
-            "properties": {"tipo": kind, "id": row.id, "nombre": str(row.nombre)},
-        }
-
-    return {
-        "type": "FeatureCollection",
-        "features": [
-            *(feature("trazo_proyecto", row) for row in traces),
-            *(feature("derecho_via_proyecto", row) for row in rights_of_way),
-            *(feature("nucleo_agrario", row) for row in nuclei if row.geometry),
-            *(feature("parcela", row) for row in parcels),
-        ],
-    }
+    # Only ST_AsGeoJSON supplies the geometry fragment. Encode every label
+    # separately so data cannot change the JSON structure. Avoid materializing
+    # millions of coordinate pairs in Python and serializing them again.
+    body = bytearray(b'{"type":"FeatureCollection","features":[')
+    first = True
+    for kind, rows in (("trazo_proyecto", traces), ("derecho_via_proyecto", rights_of_way),
+                       ("nucleo_agrario", nuclei), ("parcela", parcels)):
+        for row in rows:
+            if not row.geometry and kind in ("nucleo_agrario", "parcela"):
+                continue
+            if not first:
+                body.extend(b",")
+            first = False
+            metadata = json.dumps({
+                "type": "Feature", "id": f"{kind}:{row.id}",
+                "properties": {"tipo": kind, "id": row.id, "nombre": str(row.nombre)},
+            }, ensure_ascii=False, separators=(",", ":"))
+            body.extend(metadata[:-1].encode())
+            body.extend(b',"geometry":')
+            body.extend((row.geometry or "null").encode())
+            body.extend(b"}")
+    body.extend(b"]}")
+    return Response(content=bytes(body), media_type="application/json")
 
 
 @router.get("/proyectos/{id_proyecto}/resumen-ampliado/origenes")

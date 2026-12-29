@@ -18,6 +18,7 @@ services:
     volumes:
       - uploads_dev_debian37:/app/uploads
     environment:
+      WEB_CONCURRENCY: ${DEV_BACKEND_WORKERS:-1}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5174}
 
   frontend_ssalfer:

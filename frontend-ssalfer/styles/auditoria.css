@@ -266,6 +266,11 @@
 }
 
 
+.auditoria-nucleos { grid-column: 1 / -1; }
+.auditoria-resultados { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.auditoria-resultados small { flex: 1 1 200px; overflow-wrap: anywhere; }
+.auditoria-resultados button[hidden] { display: none; }
+
 .auditoria-campo label,
 .auditoria-campo > span {
     color: #343a40;

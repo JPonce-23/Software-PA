@@ -28,6 +28,14 @@ SCA_DECODER_RESTRICTION = {
 }
 FIFONAFE_EXPANSION = json.loads((ASSETS/'inventario-extension-034.json').read_text())
 AUDIT_HARDENING = json.loads((ASSETS/'inventario-extension-035.json').read_text())
+RAN_ORDER_INDEX = {
+    'file': 'backend/db/migrations/036_orden_catalogo_ran.sql',
+    'sha256': '00aa7b8affa60d292514a3a50ab606a9c9498289101ea04a2dca712a1aec9c55',
+}
+REPORT_AGGREGATES = {
+    'file': 'backend/db/migrations/037_agregacion_hitos.sql',
+    'sha256': 'd26bd1a79afaa976fca502d30b85b6be868a764ea4156718074cc330087d1d6e',
+}
 spec=importlib.util.spec_from_file_location('ss07_offline',ASSETS/'preparar_verificador.py')
 audit=importlib.util.module_from_spec(spec)
 spec.loader.exec_module(audit)
@@ -181,12 +189,12 @@ class PrivilegeAuditTests(unittest.TestCase):
     def test_migration_manifest_matches_all_current_sources(self):
         inventory=json.loads((ASSETS/'inventario-estatico.json').read_text())
         migrations=[*inventory['migrations'], SS12_EXPANSION, SS12_RECOVERY_EXPANSION, SCA_DECODER_RESTRICTION,
-                    *FIFONAFE_EXPANSION['migrations'], *AUDIT_HARDENING['migrations']]
+                    *FIFONAFE_EXPANSION['migrations'], *AUDIT_HARDENING['migrations'], RAN_ORDER_INDEX, REPORT_AGGREGATES]
         expected={m['file'] for m in migrations}
         actual={str(p.relative_to(ROOT)) for p in (ROOT/'backend/db/migrations').glob('[0-9][0-9][0-9]_*.sql') if p.is_file()}
         self.assertEqual(expected,actual)
         self.assertEqual(len(inventory['migrations']),30)
-        self.assertEqual(len(expected),35)
+        self.assertEqual(len(expected),37)
         self.assertEqual(len(migrations),len(expected))
         for migration in migrations:
             self.assertEqual(hashlib.sha256((ROOT/migration['file']).read_bytes()).hexdigest(),migration['sha256'])

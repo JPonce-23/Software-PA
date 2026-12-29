@@ -90,7 +90,7 @@ def document_targets(pn_id, nucleus_id):
 
 def consolidated_documents(db, pn_id, user):
     # This reuses project_ids_for_document_target and the existing role/project policy.
-    require_document_target_access(db, user, "proyecto_nucleo", pn_id)
+    require_document_target_access(db, user, "proyecto_nucleo", pn_id, load_details=False)
     nucleus_id = db.query(models.ProyectoNucleo.id_nucleo).filter_by(id_proyecto_nucleo=pn_id).scalar()
     targets = document_targets(pn_id, nucleus_id)
     link, req = models.DocumentoVinculo, models.ExpedienteRequisito

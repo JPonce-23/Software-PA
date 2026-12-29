@@ -534,7 +534,13 @@ def test_summary_performance_and_sql_plans(cop_env):
                 measurements[variant] = dict(samples=samples, median_ms=statistics.median(s["milliseconds"] for s in samples),
                                              memory=memory, counts=payloads[-1] if variant != "baseline_initial" else {
                                                  k:payloads[-1][k] for k in ("individuales", "colectivos", "formalizados")})
-                expected_selects = {"baseline_initial":5, "complete_summary":2, "complete_with_visible_page":4}[variant]
+                # One aggregate for all surfaces on a nonempty /nucleos page.
+                surface_reads = int(size > 0)
+                expected_selects = {
+                    "baseline_initial": 5 + surface_reads,
+                    "complete_summary": 2,
+                    "complete_with_visible_page": 4 + surface_reads,
+                }[variant]
                 assert all(s["selects"] == expected_selects for s in samples)
                 if variant == "complete_summary":
                     assert all(s["orm_objects"] == 1 and s["http_requests"] == 1 for s in samples)

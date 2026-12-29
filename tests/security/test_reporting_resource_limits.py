@@ -72,6 +72,11 @@ class DB:
     def __init__(self, data, current=()):
         self.data, self.current, self.calls, self.queries = data, current, [], []
         self.closed = False
+        self.local_settings = []
+    def connection(self): return self
+    def exec_driver_sql(self, sql):
+        assert not self.closed
+        self.local_settings.append(sql)
     def query(self, *fields):
         q = Query(self.data if len(fields) == 1 else self.current)
         self.queries.append(q); return q
@@ -320,6 +325,7 @@ class RouterTests(unittest.TestCase):
     def test_csv_single_select_filters_sorted_and_db_closed_before_response(self):
         db = DB([row(2), row(1), row(id_proyecto=2), row(anio=2025)])
         response = self.ns['export_dashboard'](id_proyecto=1, anio=2026, db=db, user=self.user)
+        self.assertEqual(db.local_settings, ['SET LOCAL jit = off'])
         self.assertTrue(db.closed)
         self.assertEqual(len(db.calls), 1)
         query, options, cursor = db.calls[0]

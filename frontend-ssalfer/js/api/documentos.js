@@ -43,6 +43,7 @@
         } catch (error) {
             // Interpret only upload errors. Never rotate a key or retry here.
             const mensajes = {
+                DOCUMENT_INSPECTION_BUSY: [503, "La inspección documental está ocupada. Espera unos segundos y vuelve a intentar con el mismo archivo."],
                 DOCUMENT_DUPLICATE: [409, "Este archivo ya está registrado en el documento. Consulta el historial de versiones."],
                 DOCUMENT_IDEMPOTENCY_CONFLICT: [409, "Esta clave corresponde a otra carga. Selecciona nuevamente el archivo para iniciar una carga distinta."],
                 DOCUMENT_RECONCILIATION_REQUIRED: [null, "El resultado de la carga requiere revisión. Conserva la clave y solicita ayuda antes de iniciar otra carga."],

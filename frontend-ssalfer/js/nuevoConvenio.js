@@ -1854,6 +1854,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                         '[type="submit"]'
                     );
 
+            if (submit.disabled) return;
             submit.disabled =
                 true;
 

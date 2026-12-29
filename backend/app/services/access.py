@@ -722,13 +722,14 @@ def require_document_target_access(
     entity_id: int,
     *,
     mode: AccessMode = "read",
+    load_details: bool = True,
 ) -> int:
     project_ids = project_ids_for_document_target(db, entity_type, entity_id)
     if not project_ids:
         raise HTTPException(status_code=404, detail="Objetivo documental no encontrado")
     for project_id in project_ids:
         try:
-            require_project_access(db, user, project_id, mode=mode)
+            require_project_access(db, user, project_id, mode=mode, load_details=load_details)
             return project_id
         except HTTPException:
             continue

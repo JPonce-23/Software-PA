@@ -1,6 +1,7 @@
 """F02: compare the frozen F01 policy and ten reads on disposable PostgreSQL."""
 from contextlib import contextmanager
 from datetime import date, datetime, timezone
+from decimal import Decimal
 import inspect as python_inspect
 import json
 import os
@@ -183,7 +184,22 @@ def original_reads(monkeypatch):
     def wrapped(function):
         def call(**kwargs):
             calls.append(function.__name__)
-            return function(**kwargs)
+            result = function(**kwargs)
+            if function is not baseline.list_project_nuclei:
+                return result
+            # R2 added two fields after F02. This fixture has no destination
+            # areas, so compute the expected totals directly from active rows.
+            rows = []
+            for nucleus in result:
+                areas = kwargs["db"].query(models.Afectacion.superficie_afectada_ha).filter_by(
+                    id_proyecto_nucleo=nucleus.id_proyecto_nucleo, activo=True,
+                ).all()
+                known = [area for area, in areas if area is not None]
+                rows.append(schemas.ProyectoNucleoResponse.model_validate(nucleus).model_copy(update={
+                    "superficie_resumen_ha": sum(known) if known else (None if areas else Decimal("0")),
+                    "afectaciones_superficie_incompleta": len(areas) - len(known),
+                }))
+            return rows
         return call
     with monkeypatch.context() as patch:
         for route in app.routes:

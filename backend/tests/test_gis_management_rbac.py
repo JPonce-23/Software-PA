@@ -63,6 +63,7 @@ def management_requests(env):
         ("POST", f"{feature}/decisiones", {"json": {"accion": "ignorar", "motivo": "RBAC"}}),
         ("GET", f"{feature}/decisiones", {}),
         ("GET", f"{feature}/geometria", {}),
+        ("GET", f"{prefix}/features/geometrias", {"params": {"id_feature": f}}),
         ("POST", f"{prefix}/reconciliar", {"json": {"motivo": "RBAC", "clave_solicitud": str(uuid.uuid4())}}),
         ("GET", f"{prefix}/conciliaciones", {}),
         ("GET", f"{prefix}/conciliaciones/{c}", {}),
@@ -98,7 +99,7 @@ def checkpoint(env):
 
 def test_inventory_covers_all_administrative_routes(gis_rbac_env):
     requests = management_requests(gis_rbac_env)
-    assert len(requests) == len(geospatial_imports.router.routes) == 22
+    assert len(requests) == len(geospatial_imports.router.routes) == 23
     for route in geospatial_imports.router.routes:
         for method in route.methods:
             assert any(m == method and route.path_regex.fullmatch(path.removeprefix("/api"))
@@ -140,9 +141,9 @@ def test_non_gis_sessions_cannot_access_any_management_route(gis_rbac_env, monke
 @pytest.mark.parametrize("name", ["admin", "geografo"])
 def test_gis_sessions_read_lists_details_geometries_and_revisions(gis_rbac_env, monkeypatch, name):
     with logged_in(gis_rbac_env, monkeypatch, name) as (client, _):
-        for method, path, _ in management_requests(gis_rbac_env):
+        for method, path, options in management_requests(gis_rbac_env):
             if method == "GET":
-                response = client.get(path)
+                response = client.get(path, **options)
                 assert response.status_code == 200, (name, path, response.text)
         geometry = client.get(f"/api/importaciones/{gis_rbac_env['import_id']}/features/{gis_rbac_env['feature']}/geometria").json()
         assert geometry["geometry"] is not None
@@ -178,9 +179,10 @@ def test_inactive_project_blocks_management_and_public_map(gis_rbac_env, monkeyp
             mark_inactive(db.get(models.Proyecto, env["project"]), env["actor"], "RBAC proyecto inactivo")
             db.commit()
         with logged_in(env, monkeypatch, name) as (client, headers):
-            for method, path, _ in management_requests(env):
+            for method, path, options in management_requests(env):
                 if method == "GET":
-                    assert client.get(path, params={"incluir_inactivas": True}).status_code == 403, (name, path)
+                    params = {**options.get("params", {}), "incluir_inactivas": True}
+                    assert client.get(path, params=params).status_code == 403, (name, path)
             response = client.post(f"/api/geoespacial/revisiones/{env['revision']}/decisiones",
                 headers=headers, json={"accion": "revisado", "motivo": "Proyecto inactivo",
                                        "clave_solicitud": str(uuid.uuid4())})
@@ -218,6 +220,8 @@ def test_direct_missing_or_foreign_identifiers_preserve_not_found(gis_rbac_env, 
         other = client.get(f"/api/proyectos/{env['project']}/importaciones").json()
         old_import = next(i["id_importacion"] for i in other if i["id_importacion"] != env["import_id"])
         assert client.get(f"/api/importaciones/{old_import}/features/{env['feature']}/geometria").status_code == 404
+        assert client.get(f"/api/importaciones/{old_import}/features/geometrias",
+                          params={"id_feature": env["feature"]}).json() == []
         assert client.get(f"/api/importaciones/{old_import}/conciliaciones/{env['cycle']}").status_code == 404
         assert client.get("/api/proyectos/2147483647/importaciones").status_code == 403
 
@@ -231,7 +235,10 @@ def test_withdrawn_import_keeps_private_history_and_never_revives_published_geom
         with logged_in(env, monkeypatch, name) as (client, _):
             base = f"/api/importaciones/{env['import_id']}"
             assert client.get(base).status_code == 404
+            batch = f"{base}/features/geometrias"
+            assert client.get(batch, params={"id_feature": env["feature"]}).status_code == 404
             history = {"incluir_inactivas": True}
+            assert client.get(batch, params={**history, "id_feature": env["feature"]}).json()[0]["geometry"]
             assert client.get(base, params=history).json()["activo"] is False
             assert client.get(f"{base}/features/{env['feature']}/geometria", params=history).json()["geometry"]
             assert client.get(f"{base}/conciliaciones/{env['cycle']}", params=history).status_code == 200

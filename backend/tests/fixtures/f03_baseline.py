@@ -1,4 +1,7 @@
-"""Frozen territorial reads from 6e622ff; route decorators omitted only."""
+"""Territorial loaders from 6e622ff with the R2 tie-break for paged comparisons.
+
+Keep the historical eager loads, but compare the same records at page boundaries.
+"""
 from fastapi import Depends, Query
 from sqlalchemy.orm import Session
 from app import auth, models, schemas
@@ -25,4 +28,4 @@ def list_nuclei(id_municipio: int | None=None, skip: int=Query(0, ge=0), limit: 
         query = query.join(models.ProyectoNucleo, models.ProyectoNucleo.id_nucleo == models.NucleoAgrario.id_nucleo).filter(models.ProyectoNucleo.activo.is_(True), models.ProyectoNucleo.id_proyecto.in_(authorized_project_ids(db, user))).distinct()
     if id_municipio is not None:
         query = query.filter(models.NucleoAgrario.id_municipio == id_municipio)
-    return query.order_by(models.NucleoAgrario.nombre_nucleo).offset(skip).limit(limit).all()
+    return query.order_by(models.NucleoAgrario.nombre_nucleo, models.NucleoAgrario.id_nucleo).offset(skip).limit(limit).all()

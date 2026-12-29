@@ -1,7 +1,6 @@
 """Conciliación GIS dirigida por el universo administrativo del proyecto."""
 from __future__ import annotations
 
-import unicodedata
 from contextlib import closing
 from datetime import datetime, timezone
 
@@ -10,6 +9,7 @@ from geoalchemy2.elements import WKBElement, WKTElement
 from sqlalchemy import func, text
 from sqlalchemy.orm import Session, joinedload
 
+from .identifiers import normalize_text as normalize_text
 from .. import models
 from .access import require_project_access
 from .common import set_audit_context
@@ -20,11 +20,6 @@ PIPELINE_VERSION = 'conciliacion-v3-historia'
 NUCLEUS_TARGETS = {'nucleo_agrario', 'nucleo_agrario_gpkg'}
 PARCEL_TARGETS = {'parcela', 'parcela_gpkg'}
 RECONCILIATION_TARGETS = NUCLEUS_TARGETS | PARCEL_TARGETS
-
-
-def normalize_text(value) -> str:
-    value = unicodedata.normalize('NFKD', str(value or ''))
-    return ' '.join(''.join(c for c in value if not unicodedata.combining(c)).casefold().split())
 
 
 def value_of(properties, *names) -> str:

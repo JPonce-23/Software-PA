@@ -21,7 +21,7 @@ import time
 import uuid
 from unittest.mock import patch
 
-import httpx
+import httpx2
 from sqlalchemy import text
 from fastapi import HTTPException, UploadFile
 
@@ -43,7 +43,7 @@ def passed(name):
 def status(response, expected):
     assert response.status_code==expected, (response.request.method,response.request.url.path,response.status_code,response.text[:180])
     return response
-def client():return httpx.Client(base_url=BASE,verify=CONTEXT,trust_env=False,timeout=90)
+def client():return httpx2.Client(base_url=BASE,verify=CONTEXT,trust_env=False,timeout=90)
 def login(c,username=None):
     response=c.post('/api/auth/sesiones',headers={'Origin':BASE,'X-Forwarded-For':'192.0.2.77'},data={'username':username or os.environ['QA_USERNAME'],'password':os.environ['QA_PASSWORD']})
     status(response,200)
@@ -164,13 +164,13 @@ def main():
                     r=c.post(origin+route,content=b'x'*(1024**2+1));status(r,413)
                 for suffix in ('','/'):
                     docroute=f'/api/documentos/{docs[1]}/versiones'+suffix
-                    with httpx.Client(verify=CONTEXT,trust_env=False,timeout=90)as anonymous:
+                    with httpx2.Client(verify=CONTEXT,trust_env=False,timeout=90)as anonymous:
                         status(anonymous.post(origin+docroute,content=b'x'*(26*1024**2)),307 if suffix else 401)
                     status(c.post(origin+docroute,content=b'x'*(26*1024**2+1)),413)
                     for family in ('','geoespacial/ddv/','geoespacial/nucleos/','geoespacial/parcelas/'):
                         route=f'/api/proyectos/{pid}/{family}importaciones'+suffix
                         # Exactly at outer quota reaches the application; +1 is 413.
-                        with httpx.Client(verify=CONTEXT,trust_env=False,timeout=90)as anonymous:
+                        with httpx2.Client(verify=CONTEXT,trust_env=False,timeout=90)as anonymous:
                             r=anonymous.post(origin+route,headers={'Content-Type':'application/octet-stream'},content=b'x'*(101*1024**2))
                             status(r,307 if suffix else 401)
                             status(anonymous.post(origin+route,content=b'x'*(101*1024**2+1)),413)
@@ -187,7 +187,7 @@ def main():
             r=status(upload(c,docs[2],sized_pdf(25*1024**2+1)),413)
             assert '26214400 bytes (25 MiB)'in r.json()['detail']
             # Both proxies accept a normal multipart file above the old 20 MiB fallback.
-            with httpx.Client(base_url='http://frontend_ssalfer:80',trust_env=False,timeout=90)as inner:
+            with httpx2.Client(base_url='http://frontend_ssalfer:80',trust_env=False,timeout=90)as inner:
                 # Cookies deliberately supplied only to the isolated synthetic origin.
                 inner.headers.update({'Origin':BASE,'X-CSRF-Token':c.cookies['__Host-pa_csrf'],'Cookie':f"__Host-pa_session={c.cookies['__Host-pa_session']}; __Host-pa_csrf={c.cookies['__Host-pa_csrf']}"})
                 status(upload(inner,docs[2],data),201)

@@ -44,7 +44,7 @@ function summary(data,project) {
         convenios:rows.map(({id_convenio,ambito,tipo_convenio,consecutivo,fecha_firma})=>({id_convenio,ambito,tipo_convenio,consecutivo,fecha_firma}))};
 }
 
-async function load({reference=false,data=dataset(),fail=()=>false,delays={},exportExcel=true,allowExportError=false,freezeAgreements=false,pageAuthorization,afterDOMContentLoaded,beforeResponse}={}) {
+async function load({reference=false,data=dataset(),fail=()=>false,delays={},exportExcel=true,allowExportError=false,freezeAgreements=false,pageAuthorization,afterDOMContentLoaded,beforeResponse,simulateRetry=false}={}) {
     const calls=[],errors=[],listeners=new Map(),nodes=new Map();let blob,lastWorkbook;
     class Element {
         constructor(tag='div'){this.tagName=tag;this.children=[];this.innerHTML='';this.attributes={};this.style={};
@@ -122,6 +122,22 @@ async function load({reference=false,data=dataset(),fail=()=>false,delays={},exp
     const VendorWorkbook=context.ExcelJS.Workbook;
     context.ExcelJS.Workbook=class extends VendorWorkbook {constructor(){super();lastWorkbook=this}};
     window.ExcelJS=context.ExcelJS;
+    const scripts=[];
+    if(simulateRetry){
+        const excel=window.ExcelJS, canvas=window.html2canvas;
+        delete window.ExcelJS; delete context.ExcelJS;
+        delete window.html2canvas; delete context.html2canvas;
+        document.head={appendChild(script){
+            scripts.push(script.src);
+            script.remove=()=>{};
+            if(script.src==='./js/vendor/exceljs-4.4.0-ssalfer.min.js')window.ExcelJS=context.ExcelJS=excel;
+            else if(script.src==='./js/vendor/html2canvas-1.4.1.min.js'){
+                if(scripts.length===2)return script.onerror();
+                window.html2canvas=context.html2canvas=canvas;
+            }else throw Error(script.src);
+            script.onload();
+        }};
+    }
     for(const file of ['api/auth.js','api/proyectos.js','api/nucleos.js','api/afectaciones.js','api/convenios.js','api/reportes.js','utils/dashboardExcel.js','dashboard.js']){
         vm.runInContext(reference?original(file):current(file),context,{filename:file});
     }
@@ -132,6 +148,13 @@ async function load({reference=false,data=dataset(),fail=()=>false,delays={},exp
     const ready=button()&&!button().disabled;
     const cards=nodes.get('listaProyectosDashboard').children.map(e=>e.innerHTML.replace('Resumen general','Vista rápida')); // Intentional label change; compare all KPI values unchanged.
     let sheets=null;
+    if(simulateRetry){
+        assert.deepEqual(scripts,[]);
+        await Promise.all([button().onclick(),button().onclick()]);
+        assert.ok(!blob && !lastWorkbook && !button().disabled);
+        assert.ok(!calls.some(url=>url.includes('/dashboard/exportacion/')));
+        assert.equal(scripts.length,2);
+    }
     if(exportExcel&&ready){
         await button().onclick();
         if(!blob&&errors.length&&!allowExportError)throw errors.at(-1);
@@ -141,7 +164,7 @@ async function load({reference=false,data=dataset(),fail=()=>false,delays={},exp
                 row?.map(cell=>cell instanceof Date?cell.toISOString():cell)).filter(row=>row?.[1]!=='Generado')}));
         }
     }
-    return {calls,cards,ready,sheets,csv:nodes.get('btnExportarDashboardCsv').href,workbookCreated:!!lastWorkbook,
+    return {calls,cards,ready,sheets,scripts,csv:nodes.get('btnExportarDashboardCsv').href,workbookCreated:!!lastWorkbook,
         exportError:errors.at(-1)?.message||null};
 }
 
@@ -272,4 +295,19 @@ test('los resúmenes comienzan antes de terminar los reportes, sin habilitar Exc
         assert.equal(result.ready,true);
         assert.equal(result.calls.filter(u=>u.endsWith('/dashboard/resumen')).length,2);
     } finally {clearTimeout(limite);liberar()}
+});
+
+
+test('dashboard carga las bibliotecas al exportar y solo reintenta la fallida', {skip:baselineOnly}, async()=>{
+    const html=fs.readFileSync(path.join(root,'frontend-ssalfer/dashboard.html'),'utf8');
+    assert.doesNotMatch(html,/vendor\/(exceljs|html2canvas)/i);
+    const data=dataset('admin',[2]);
+    const actual=await load({data,simulateRetry:true});
+    assert.deepEqual(actual.scripts,[
+        './js/vendor/exceljs-4.4.0-ssalfer.min.js',
+        './js/vendor/html2canvas-1.4.1.min.js',
+        './js/vendor/html2canvas-1.4.1.min.js',
+    ]);
+    assert.ok(actual.sheets?.length);
+    assert.deepEqual(actual.sheets,(await load({data})).sheets);
 });

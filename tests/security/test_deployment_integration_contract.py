@@ -31,7 +31,10 @@ class DeploymentIntegrationContract(unittest.TestCase):
         inner=parse_config((ROOT/'frontend-ssalfer/deploy/nginx.conf').read_text())
         server=next(b for b in inner.children if b.words==['server'])
         edge=parse_config((ROOT/'deploy/tls/headers.conf').read_text())
+        # The TLS proxy keeps its stricter no-store policy even for public assets.
         expected=values(server,'add_header')
+        cache = expected.index(['Cache-Control', '$cache_policy', 'always'])
+        expected[cache] = ['Cache-Control', 'private, no-store', 'always']
         actual=values(edge,'add_header')
         self.assertEqual(actual[:-1],expected)
         self.assertEqual(actual[-1],['Strict-Transport-Security','max-age=31536000','always'])

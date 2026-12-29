@@ -2,6 +2,26 @@
     "use strict";
     const proyectosDatos=[];
     let operacion = null, disponible = false;
+    const cargas = new Map();
+    function cargarBiblioteca(archivo, disponible) {
+        if (disponible()) return Promise.resolve();
+        if (!cargas.has(archivo)) {
+            const script = document.createElement('script');
+            script.src = './js/vendor/' + archivo;
+            const carga = new Promise((resolve, reject) => {
+                const fallo = () => reject(new Error('No se pudo cargar ' + archivo));
+                script.onload = () => disponible() ? resolve() : fallo();
+                script.onerror = fallo;
+                document.head.appendChild(script);
+            }).catch(error => {
+                cargas.delete(archivo);
+                script.remove();
+                throw error;
+            });
+            cargas.set(archivo, carga);
+        }
+        return cargas.get(archivo);
+    }
     const boton = () => document.getElementById('btnExportarDashboardExcel');
     const estado = mensaje => { const el = document.getElementById('estadoExportacionDashboard'); if (el) { el.textContent = mensaje; el.hidden = !mensaje; } };
     function cancelar() { operacion?.abort(); }
@@ -38,6 +58,12 @@
             const sesionDocumento = await (window.SSALFER_SESION_LISTA || window.AuthAPI.obtenerSesionActual());
             const usuario = await identidad(signal);
             if (usuario !== `${sesionDocumento?.user?.id_usuario}:${sesionDocumento?.user?.rol}`) throw Object.assign(new Error('La cuenta cambió. Actualiza el dashboard antes de exportar.'), {codigo: 'CUENTA_CAMBIADA'});
+            comprobarOperacion(control);
+            await Promise.all([
+                cargarBiblioteca('exceljs-4.4.0-ssalfer.min.js', () => typeof window.ExcelJS?.Workbook === 'function'),
+                cargarBiblioteca('html2canvas-1.4.1.min.js', () => typeof window.html2canvas === 'function'),
+            ]);
+            comprobarOperacion(control);
             const datos = [];
             for (const d of proyectosDatos) {
                 comprobarOperacion(control);

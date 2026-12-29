@@ -30,12 +30,26 @@
         if(!['nucleo_agrario_gpkg','parcela_gpkg','nucleo_agrario','parcela'].includes(r.tipo_objetivo))throw Error('Esta vista está disponible para núcleos y parcelas.');
         const rows=await todas(p=>api().paginaElementos(iid,p,lectura),vigente);
         const elegidos=rows.filter(f=>['candidato','coincidencia_exacta','confirmado'].includes(f.estado_conciliacion)&&f.estado!=='error');
+        const lote = 100;
         const features=[];let cursor=0,fallidos=0;
-        await Promise.all(Array.from({length:Math.min(4,elegidos.length)},async()=>{
+        await Promise.all(Array.from({length:Math.min(2,Math.ceil(elegidos.length/lote))},async()=>{
             while(vigente()&&cursor<elegidos.length){
-                const f=elegidos[cursor++];
-                try { const geo=await api().geometria(iid,f.id_importacion_feature,lectura);if(geo.geometry)features.push({...geo,properties:{...geo.properties,nombre:nombre(f),estado:f.estado_conciliacion}});else fallidos++; }
-                catch(err){fallidos++;}
+                const grupo = elegidos.slice(cursor, cursor + lote);
+                cursor += lote;
+                let porId;
+                try {
+                    const geos = await api().geometrias(iid, grupo.map(f => f.id_importacion_feature), lectura);
+                    if (!vigente()) return;
+                    porId = new Map(geos.map(geo => [geo.id, geo]));
+                } catch {
+                    fallidos += grupo.length;
+                    continue;
+                }
+                for (const f of grupo) {
+                    const geo = porId.get(f.id_importacion_feature);
+                    if (!geo?.geometry) { fallidos++; continue; }
+                    features.push({...geo, properties:{...geo.properties,nombre:nombre(f),estado:f.estado_conciliacion}});
+                }
             }
         }));
         return vigente()?{inactiva:r.activo===false,geo:{type:'FeatureCollection',features},sin:rows.filter(f=>f.estado_conciliacion==='sin_coincidencia' && f.estado!=='error').length,ambiguos:rows.filter(f=>f.estado_conciliacion==='ambiguo').length,fallidos}:null;

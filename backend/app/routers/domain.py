@@ -1,10 +1,11 @@
 """REST API for the ProyectoNucleo administrative domain."""
 
+from decimal import Decimal
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func
-from sqlalchemy.orm import Session, raiseload
+from sqlalchemy.orm import Session, defer, raiseload
 
 from .. import auth, models, schemas
 from ..database import get_db
@@ -148,7 +149,9 @@ def list_projects(
         models.Proyecto.activo.is_(True)
     )
     query = filter_projects_by_user(query, db, user)
-    return query.order_by(models.Proyecto.nombre_proyecto).offset(skip).limit(limit).all()
+    return query.order_by(
+        models.Proyecto.nombre_proyecto, models.Proyecto.id_proyecto,
+    ).offset(skip).limit(limit).all()
 
 
 @router.post("/proyectos", response_model=schemas.ProyectoResponse, status_code=201)
@@ -200,7 +203,9 @@ def list_nuclei(
     db: Session = Depends(get_db),
     user: models.Usuario = Depends(auth.RoleChecker(READ_ROLES)),
 ):
-    query = db.query(models.NucleoAgrario).options(raiseload("*")).filter(
+    query = db.query(models.NucleoAgrario).options(
+        raiseload("*"), defer(models.NucleoAgrario.geometria_poligono, raiseload=True),
+    ).filter(
         models.NucleoAgrario.activo.is_(True)
     )
     if user.rol != "admin":
@@ -213,7 +218,9 @@ def list_nuclei(
         ).distinct()
     if id_municipio is not None:
         query = query.filter(models.NucleoAgrario.id_municipio == id_municipio)
-    return query.order_by(models.NucleoAgrario.nombre_nucleo).offset(skip).limit(limit).all()
+    return query.order_by(
+        models.NucleoAgrario.nombre_nucleo, models.NucleoAgrario.id_nucleo,
+    ).offset(skip).limit(limit).all()
 
 
 @router.post("/nucleos", response_model=schemas.NucleoAgrarioResponse, status_code=201)
@@ -298,7 +305,7 @@ def list_project_nuclei(
     surfaces = summarize_surfaces(db, [n.id_proyecto_nucleo for n in nuclei])
     return [schemas.ProyectoNucleoResponse.model_validate(n).model_copy(update=
             surfaces.get(n.id_proyecto_nucleo, {
-                "superficie_resumen_ha": 0,
+                "superficie_resumen_ha": Decimal("0"),
                 "afectaciones_superficie_incompleta": 0,
             })) for n in nuclei]
 
@@ -795,8 +802,10 @@ def list_parcels(
     db: Session = Depends(get_db),
     user: models.Usuario = Depends(auth.RoleChecker(READ_ROLES)),
 ):
-    pn = require_project_nucleus_access(db, user, id_proyecto_nucleo)
-    return db.query(models.Parcela).filter(
+    pn = require_project_nucleus_access(db, user, id_proyecto_nucleo, load_details=False)
+    return db.query(models.Parcela).options(
+        raiseload("*"), defer(models.Parcela.geometria_poligono, raiseload=True),
+    ).filter(
         models.Parcela.id_nucleo == pn.id_nucleo,
         models.Parcela.activo.is_(True),
     ).order_by(models.Parcela.no_parcela.nullslast(), models.Parcela.id_parcela).all()

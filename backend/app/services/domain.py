@@ -1,11 +1,12 @@
 """Transactional services for the target administrative domain."""
 
+from collections import Counter
 from datetime import datetime, timezone
 from typing import Any, TypeVar
 
 from fastapi import HTTPException
 from geoalchemy2.elements import WKTElement
-from sqlalchemy import and_, func, or_, text
+from sqlalchemy import Numeric, and_, cast, func, or_, text
 from sqlalchemy.orm import Session
 
 from .. import models, schemas
@@ -438,7 +439,7 @@ def create_person(
     return _persist(db, entity, user.id_usuario, "La persona ya existe")
 
 
-def _require_person_references(db: Session, records: list, user: models.Usuario) -> None:
+def _require_person_references(db: Session, records: list, user: models.Usuario) -> dict[int, int | None]:
     """Authorize new identity references before any link can grant visibility.
 
     Lock a batch in identifier order, matching migration 018's relation locks.
@@ -446,6 +447,7 @@ def _require_person_references(db: Session, records: list, user: models.Usuario)
     it does not authorize changes to the person's globally shared fields.
     """
     person_ids = set()
+    holders: dict[int, int | None] = {}
     for record in records:
         for field in ("id_persona", "id_persona_beneficiaria"):
             value = getattr(record, field, None)
@@ -453,23 +455,23 @@ def _require_person_references(db: Session, records: list, user: models.Usuario)
                 person_ids.add(value)
         holder_id = getattr(record, "id_parcela_titular", None)
         if holder_id is not None:
-            holder = db.query(models.ParcelaTitular).filter(
-                models.ParcelaTitular.id_parcela_titular == holder_id,
-                models.ParcelaTitular.activo.is_(True),
-            ).first()
-            if holder is None:
-                if user.rol == "admin":
-                    continue  # Preserve the existing DB/domain conflict response.
-                raise HTTPException(status_code=409, detail="Titularidad inexistente o inactiva")
-            person_ids.add(holder.id_persona)
+            holders[holder_id] = None
+    if holders:
+        holder = models.ParcelaTitular
+        for key, person in db.query(holder.id_parcela_titular, holder.id_persona).filter(
+            holder.id_parcela_titular.in_(holders.keys()), holder.activo.is_(True),
+        ):
+            holders[key] = person
+            person_ids.add(person)
+        # For admins leave missing references to the existing domain/FK checks.
+        if user.rol != "admin" and None in holders.values():
+            raise HTTPException(status_code=409, detail="Titularidad inexistente o inactiva")
     for person_id in sorted(person_ids):
         lock_person_relations(db, person_id)
-    if user.rol == "admin":
-        # Admin has global scope; let existing validation/FK triggers preserve
-        # their 409 contract for nonexistent/inactive link references.
-        return
-    for person_id in sorted(person_ids):
-        require_person_access(db, user, person_id, mode="link", lock=True)
+    if user.rol != "admin":
+        for person_id in sorted(person_ids):
+            require_person_access(db, user, person_id, mode="link", lock=True)
+    return holders
 
 
 def get_person(db: Session, person_id: int, user: models.Usuario) -> models.Persona:
@@ -1078,6 +1080,45 @@ def add_ran_event(
     return _persist(db, entity, user.id_usuario, "El evento RAN no es válido o repite ordinal")
 
 
+def _guard_signed_original(db: Session, affectation_id: int, data: schemas.ConvenioCreate):
+    if data.tipo_convenio != "cop_original" or data.fecha_firma is None:
+        return
+    # Serialize captures only for this affectation. Under READ COMMITTED the
+    # next statement sees the preceding writer, including its signatories.
+    locked = db.query(models.Afectacion.id_afectacion).filter_by(
+        id_afectacion=affectation_id, activo=True
+    ).with_for_update().one_or_none()
+    if locked is None:
+        raise HTTPException(status_code=409, detail="La afectación ya no está activa")
+    c, link = models.Convenio, models.ConvenioAfectacion
+    criteria = []
+    for key, value in data.model_dump(exclude={"comparecientes", "estado_antecedente"}).items():
+        column = getattr(c, key)
+        if value is not None and isinstance(column.type, Numeric):
+            value = cast(value, column.type)
+        criteria.append(column == value)
+    ids = [row[0] for row in db.query(c.id_convenio).join(
+        link, link.id_convenio == c.id_convenio
+    ).filter(link.id_afectacion == affectation_id, link.rol == "principal",
+             link.activo.is_(True), c.activo.is_(True), *criteria)]
+    if not ids:
+        return
+    fields = tuple(schemas.ConvenioComparecienteCreate.model_fields)
+    expected = Counter(tuple(getattr(p, f) for f in fields) for p in data.comparecientes)
+    actual = {key: Counter() for key in ids}
+    party = models.ConvenioCompareciente
+    rows = db.query(party.id_convenio, *(getattr(party, f) for f in fields)).filter(
+        party.id_convenio.in_(ids), party.activo.is_(True)
+    )
+    for row in rows:
+        actual[row[0]][tuple(row[1:])] += 1
+    if expected in actual.values():
+        raise HTTPException(status_code=409, detail=(
+            "Ya existe un COP original firmado con los mismos datos y comparecientes "
+            "en esta afectación. Revisa los convenios registrados."
+        ))
+
+
 def create_agreement(
     db: Session,
     initial_affectation_id: int,
@@ -1087,7 +1128,8 @@ def create_agreement(
     affectation = require_affectation_access(
         db, user, initial_affectation_id, mode="capture"
     )
-    _require_person_references(db, data.comparecientes, user)
+    holders = _require_person_references(db, data.comparecientes, user)
+    _guard_signed_original(db, initial_affectation_id, data)
     set_audit_context(db, user.id_usuario)
     agreement = models.Convenio(
         id_proyecto_nucleo=affectation.id_proyecto_nucleo,
@@ -1107,22 +1149,21 @@ def create_agreement(
             )
         )
         db.flush()
+        if holders:
+            # Recheck both membership and identity after acquiring the person locks.
+            holder = models.ParcelaTitular
+            unit = models.UnidadAgraria
+            link = models.AfectacionUnidadAgraria
+            valid = db.query(holder.id_parcela_titular, holder.id_persona).join(
+                unit, unit.id_parcela == holder.id_parcela,
+            ).join(link, link.id_unidad_agraria == unit.id_unidad_agraria).filter(
+                holder.id_parcela_titular.in_(holders.keys()),
+                holder.activo.is_(True), unit.activo.is_(True), link.activo.is_(True),
+                link.id_afectacion == affectation.id_afectacion,
+            ).all()
+            if dict(valid) != holders:
+                raise HTTPException(status_code=409, detail="La ParcelaTitular no corresponde a una unidad afectada por el convenio")
         for compareciente in data.comparecientes:
-            if compareciente.id_parcela_titular is not None:
-                parcel_holder = db.query(models.ParcelaTitular).filter(
-                    models.ParcelaTitular.id_parcela_titular == compareciente.id_parcela_titular,
-                    models.ParcelaTitular.activo.is_(True),
-                ).first()
-                if parcel_holder is None or not db.query(models.AfectacionUnidadAgraria).join(
-                    models.UnidadAgraria,
-                    models.UnidadAgraria.id_unidad_agraria == models.AfectacionUnidadAgraria.id_unidad_agraria,
-                ).join(models.Afectacion, models.Afectacion.id_afectacion == models.AfectacionUnidadAgraria.id_afectacion).filter(
-                    models.AfectacionUnidadAgraria.id_afectacion == affectation.id_afectacion,
-                    models.AfectacionUnidadAgraria.activo.is_(True),
-                    models.UnidadAgraria.activo.is_(True),
-                    models.UnidadAgraria.id_parcela == parcel_holder.id_parcela,
-                ).first():
-                    raise HTTPException(status_code=409, detail="La ParcelaTitular no corresponde a una unidad afectada por el convenio")
             db.add(models.ConvenioCompareciente(
                 id_convenio=agreement.id_convenio,
                 **compareciente.model_dump(exclude={"observaciones"}),

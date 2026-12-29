@@ -304,6 +304,10 @@ def test_http_benchmark_and_serialized_results(map_env):
                             nuclei.extend(page)
                             if len(page)<200:break
                             skip+=200
+                        # R2: autorización y listado, más un agregado de superficies
+                        # solo si la página contiene núcleos. Medir indicadores aparte.
+                        administrative_sql = stats["sql"]
+                        assert administrative_sql == 2 + int(bool(nuclei))
                         if legacy:
                             catalog=get("/api/catalogos/operativos/resultado_convocatoria")
                             celebrated={r["id_catalogo_opcion"] for r in catalog if r["codigo"]=="celebrada"}
@@ -324,7 +328,7 @@ def test_http_benchmark_and_serialized_results(map_env):
                         stats["ms"]=(time.perf_counter()-start)*1000
                         variants["original" if legacy else "optimized"].append(stats)
                         payloads.append(payload)
-                        if not legacy:assert stats["sql"]==4
+                        if not legacy:assert stats["sql"] - administrative_sql == 2
                     finally:
                         event.remove(env["connection"],"before_cursor_execute",count)
                         event.remove(Session,"loaded_as_persistent",loaded)

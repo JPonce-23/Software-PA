@@ -1715,6 +1715,14 @@ class ReporteContextoReferenciasResponse(BaseModel):
     asambleas: list[ReporteAsambleaReferencia]
 
 
+class MapaResumenResponse(BaseModel):
+    nucleos: int
+    parcelas: int
+    afectaciones: int
+    superficie: Decimal | None
+    sin_superficie: int
+
+
 class MapaIndicadoresResponse(BaseModel):
     """Indicadores del mapa; null señala catálogo de celebración no disponible."""
 
@@ -2118,6 +2126,19 @@ class AuditFieldChange(BaseModel):
     nuevo: Any = None
 
 
+class AuditNucleusOption(BaseModel):
+    id_nucleo: int
+    nombre_nucleo: str
+    id_nucleo_fuente: str | None
+    municipio: str
+    entidad: str
+
+
+class AuditNucleusPage(BaseModel):
+    items: list[AuditNucleusOption]
+    mas: bool
+
+
 class AuditChangeItem(BaseModel):
     id_bitacora: int
     fecha_hora: datetime
@@ -2125,6 +2146,7 @@ class AuditChangeItem(BaseModel):
     id_proyecto: int | None = None
     id_proyecto_nucleo: int | None = None
     id_nucleo: int | None = None
+    nombre_nucleo: str | None = None
     entidad_tipo: str
     entidad_id: int | None = None
     accion: str

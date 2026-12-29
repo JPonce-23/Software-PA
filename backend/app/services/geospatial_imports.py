@@ -5,7 +5,6 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-import re
 import shutil
 import uuid
 import zipfile
@@ -18,8 +17,9 @@ from fastapi import HTTPException, UploadFile
 from geoalchemy2.elements import WKTElement
 from sqlalchemy import func, text
 from sqlalchemy.exc import DBAPIError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, raiseload
 
+from .identifiers import normalize_parcel_number as normalize_parcel_number
 from .. import models, schemas
 from .access import (
     require_nucleus_access,
@@ -269,17 +269,6 @@ async def stage_parcel_import(
     )
 
 
-def normalize_parcel_number(value: str) -> str:
-    """Coincide con el índice actual (espacios/caja) y el único formato Excel auditado.
-
-    No elimina sufijos ni signos generales: sólo P.-<dígitos> equivale a P-<dígitos>.
-    """
-    normalized = re.sub(r"\s+", " ", value.strip()).lower()
-    if re.fullmatch(r"p\.-[0-9]+", normalized):
-        return "p-" + normalized[3:]
-    return normalized
-
-
 async def _stage_strict_gpkg_import(db, project_id, source, source_date, upload, user, *, target, scope="completa"):
     from .gis_reconciliation import stage
     return await stage(db,project_id,source,source_date,upload,user,target=target,scope=scope)
@@ -451,16 +440,19 @@ def require_import_access(
     *,
     mode: str = "read",
     incluir_inactivas: bool = False,
+    load_details: bool = True,
 ) -> models.ImportacionArchivo:
     query = db.query(models.ImportacionArchivo).filter(
         models.ImportacionArchivo.id_importacion == import_id,
     )
+    if not load_details:
+        query = query.options(raiseload("*"))
     if not incluir_inactivas or mode != "read":
         query = query.filter(models.ImportacionArchivo.activo.is_(True))
     record = query.first()
     if record is None:
         raise HTTPException(status_code=404, detail="Importación no encontrada")
-    require_project_access(db, user, record.id_proyecto, mode=mode)
+    require_project_access(db, user, record.id_proyecto, mode=mode, load_details=load_details)
     return record
 
 
