@@ -190,7 +190,8 @@ async def upload_version(
     return version
 
 
-@router.api_route("/documentos/versiones/{id_version}/descarga", methods=["GET", "HEAD"])
+@router.get("/documentos/versiones/{id_version}/descarga")
+@router.head("/documentos/versiones/{id_version}/descarga")
 def download_version(
     id_version: int,
     db: Session = Depends(get_db),

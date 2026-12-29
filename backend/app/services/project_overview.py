@@ -3,7 +3,7 @@ from sqlalchemy import select, func, exists, case, literal
 from .. import models as m
 
 
-def project_overview(db, project_id):
+def project_overview(db, project_id, *, map_only=False):
     pn = m.ProyectoNucleo
     nuclei = select(pn.id_proyecto_nucleo).where(pn.id_proyecto == project_id, pn.activo.is_(True)).cte("overview_nuclei")
     fields = []
@@ -29,6 +29,9 @@ def project_overview(db, project_id):
         destinations, destinations.c.id_afectacion == a.id_afectacion).where(*af).cte("overview_surface_total")
     scalar("superficie_ha", select(surface_query.c.surface))
     scalar("sin_superficie", select(surface_query.c.incomplete))
+    if map_only:
+        return dict(db.execute(select(*fields)).mappings().one())
+
     act = m.ActividadCampo
     for kind in ("sensibilizacion", "caminamiento"):
         conditions = (act.activo.is_(True), act.id_proyecto_nucleo.in_(select(nuclei)), act.tipo_actividad == kind)

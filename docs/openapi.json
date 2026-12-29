@@ -7899,6 +7899,23 @@
               "type": "integer",
               "title": "Id Documento"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
           }
         ],
         "requestBody": {
@@ -7942,6 +7959,44 @@
         ],
         "summary": "Download Version",
         "operationId": "download_version_api_documentos_versiones__id_version__descarga_get",
+        "parameters": [
+          {
+            "name": "id_version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Id Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "head": {
+        "tags": [
+          "Documentos"
+        ],
+        "summary": "Download Version",
+        "operationId": "download_version_api_documentos_versiones__id_version__descarga_head",
         "parameters": [
           {
             "name": "id_version",
@@ -9695,6 +9750,9 @@
                 }
               }
             }
+          },
+          "413": {
+            "description": "El conjunto completo excede el límite; acote los filtros. No se devuelve una página parcial."
           }
         }
       }
@@ -9829,6 +9887,9 @@
                 }
               }
             }
+          },
+          "413": {
+            "description": "El conjunto completo excede el límite; acote los filtros. No se devuelve una página parcial."
           }
         }
       }
@@ -10916,6 +10977,12 @@
                 }
               }
             }
+          },
+          "413": {
+            "description": "La exportación excede filas o bytes; acote los filtros. No se entrega un CSV parcial."
+          },
+          "504": {
+            "description": "Se excedió el plazo cooperativo de preparación configurado."
           }
         }
       }
@@ -10935,6 +11002,26 @@
             "schema": {
               "type": "integer",
               "title": "Id Proyecto"
+            }
+          },
+          {
+            "name": "incluir_trazos",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true,
+              "title": "Incluir Trazos"
+            }
+          },
+          {
+            "name": "simplificar_ddv",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Simplificar Ddv"
             }
           }
         ],
@@ -11867,6 +11954,430 @@
           },
           "409": {
             "description": "El conjunto cambió; reiniciar la exportación"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auditoria/nucleos": {
+      "get": {
+        "tags": [
+          "Auditoría"
+        ],
+        "summary": "Search Nuclei",
+        "operationId": "search_nuclei_api_auditoria_nucleos_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300,
+              "title": "Q"
+            }
+          },
+          {
+            "name": "skip",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Skip"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 30,
+              "minimum": 1,
+              "default": 30,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditNucleusPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/importaciones/{id_importacion}/features/geometrias": {
+      "get": {
+        "tags": [
+          "Importaciones geoespaciales"
+        ],
+        "summary": "Get Feature Geometries",
+        "description": "Return each matching feature once. Omit missing IDs and IDs from other imports.",
+        "operationId": "get_feature_geometries_api_importaciones__id_importacion__features_geometrias_get",
+        "parameters": [
+          {
+            "name": "id_importacion",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Id Importacion"
+            }
+          },
+          {
+            "name": "id_feature",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "maximum": 9223372036854775807,
+                "exclusiveMinimum": 0
+              },
+              "minItems": 1,
+              "maxItems": 100,
+              "title": "Id Feature"
+            }
+          },
+          {
+            "name": "incluir_inactivas",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Incluir Inactivas"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/proyectos/{id_proyecto}/resumen-ampliado": {
+      "get": {
+        "tags": [
+          "Dashboard y mapa"
+        ],
+        "summary": "Expanded Project Summary",
+        "operationId": "expanded_project_summary_api_proyectos__id_proyecto__resumen_ampliado_get",
+        "parameters": [
+          {
+            "name": "id_proyecto",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Id Proyecto"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/proyectos/{id_proyecto}/mapa/resumen": {
+      "get": {
+        "tags": [
+          "Dashboard y mapa"
+        ],
+        "summary": "Map Totals",
+        "description": "Totales administrativos con la misma precedencia y cobertura que la ficha.",
+        "operationId": "map_totals_api_proyectos__id_proyecto__mapa_resumen_get",
+        "parameters": [
+          {
+            "name": "id_proyecto",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "title": "Id Proyecto"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapaResumenResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/proyectos/{id_proyecto}/resumen-ampliado/origenes": {
+      "get": {
+        "tags": [
+          "Dashboard y mapa"
+        ],
+        "summary": "Expanded Sources",
+        "operationId": "expanded_sources_api_proyectos__id_proyecto__resumen_ampliado_origenes_get",
+        "parameters": [
+          {
+            "name": "id_proyecto",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Id Proyecto"
+            }
+          },
+          {
+            "name": "tipo",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^(parcelas|afectaciones|pagos|sensibilizacion|caminamiento|asambleas|convocatorias)$",
+              "title": "Tipo"
+            }
+          },
+          {
+            "name": "skip",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Skip"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 200,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/proyectos/{id_proyecto}/fifonafe/seguimiento": {
+      "get": {
+        "tags": [
+          "Seguimiento FIFONAFE"
+        ],
+        "summary": "List Tracking",
+        "operationId": "list_tracking_api_proyectos__id_proyecto__fifonafe_seguimiento_get",
+        "parameters": [
+          {
+            "name": "id_proyecto",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Id Proyecto"
+            }
+          },
+          {
+            "name": "skip",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Skip"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "ambito",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "colectivo",
+                    "individual"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ambito"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/convenios/{id_convenio}/fifonafe/etiquetas": {
+      "post": {
+        "tags": [
+          "Seguimiento FIFONAFE"
+        ],
+        "summary": "Add Label",
+        "operationId": "add_label_api_convenios__id_convenio__fifonafe_etiquetas_post",
+        "parameters": [
+          {
+            "name": "id_convenio",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Id Convenio"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LabelInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -14276,6 +14787,17 @@
             },
             "type": "array",
             "title": "Cambios"
+          },
+          "nombre_nucleo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nombre Nucleo"
           }
         },
         "type": "object",
@@ -24675,6 +25197,29 @@
             "type": "integer",
             "title": "Total Unidades Afectadas",
             "default": 0
+          },
+          "superficie_resumen_ha": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Superficie Resumen Ha"
+          },
+          "afectaciones_superficie_incompleta": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Afectaciones Superficie Incompleta"
           }
         },
         "additionalProperties": false,
@@ -32195,6 +32740,138 @@
         ],
         "title": "DashboardResumenResponse",
         "description": "COP operativo completo; independiente de KPI históricos e indicadores GIS."
+      },
+      "AuditNucleusOption": {
+        "properties": {
+          "id_nucleo": {
+            "type": "integer",
+            "title": "Id Nucleo"
+          },
+          "nombre_nucleo": {
+            "type": "string",
+            "title": "Nombre Nucleo"
+          },
+          "id_nucleo_fuente": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id Nucleo Fuente"
+          },
+          "municipio": {
+            "type": "string",
+            "title": "Municipio"
+          },
+          "entidad": {
+            "type": "string",
+            "title": "Entidad"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id_nucleo",
+          "nombre_nucleo",
+          "id_nucleo_fuente",
+          "municipio",
+          "entidad"
+        ],
+        "title": "AuditNucleusOption"
+      },
+      "AuditNucleusPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AuditNucleusOption"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "mas": {
+            "type": "boolean",
+            "title": "Mas"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "mas"
+        ],
+        "title": "AuditNucleusPage"
+      },
+      "LabelInput": {
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "enum": [
+              "espera_firma",
+              "bienes_distintos_tierra",
+              "observaciones_importantes"
+            ],
+            "title": "Codigo"
+          },
+          "habilitada": {
+            "type": "boolean",
+            "title": "Habilitada"
+          },
+          "motivo": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 5,
+            "title": "Motivo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "codigo",
+          "habilitada",
+          "motivo"
+        ],
+        "title": "LabelInput"
+      },
+      "MapaResumenResponse": {
+        "properties": {
+          "nucleos": {
+            "type": "integer",
+            "title": "Nucleos"
+          },
+          "parcelas": {
+            "type": "integer",
+            "title": "Parcelas"
+          },
+          "afectaciones": {
+            "type": "integer",
+            "title": "Afectaciones"
+          },
+          "superficie": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Superficie"
+          },
+          "sin_superficie": {
+            "type": "integer",
+            "title": "Sin Superficie"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nucleos",
+          "parcelas",
+          "afectaciones",
+          "superficie",
+          "sin_superficie"
+        ],
+        "title": "MapaResumenResponse"
       }
     }
   }

@@ -7,7 +7,7 @@ from collections.abc import Iterable
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import func
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from .. import models
@@ -68,10 +68,37 @@ def _user_summaries(db: Session, user_ids: Iterable[int | None]) -> dict[int, di
     ids = {value for value in user_ids if value is not None}
     if not ids:
         return {}
-    return {
-        user.id_usuario: {"id_usuario": user.id_usuario, "nombre": user.nombre, "apellido_paterno": user.apellido_paterno, "apellido_materno": user.apellido_materno, "correo": user.correo}
-        for user in db.query(models.Usuario).filter(models.Usuario.id_usuario.in_(ids)).all()
-    }
+    user = models.Usuario
+    rows = db.query(
+        user.id_usuario, user.nombre, user.apellido_paterno, user.apellido_materno, user.correo,
+    ).filter(user.id_usuario.in_(ids))
+    return {row.id_usuario: dict(row._mapping) for row in rows}
+
+
+def search_nuclei(db: Session, q: str, skip: int, limit: int):
+    """Audit also covers local nuclei without a RAN identity."""
+    term = q.strip().lower()
+    if not term:
+        return {"items": [], "mas": False}
+    n = models.NucleoAgrario
+    m = models.Municipio
+    e = models.EntidadFederativa
+    name = func.lower(func.btrim(n.nombre_nucleo))
+    matches = [
+        name.contains(term, autoescape=True),
+        func.lower(n.id_nucleo_fuente).contains(term, autoescape=True),
+    ]
+    if term.isascii() and term.isdecimal() and 0 < int(term) <= 2147483647:
+        matches.append(n.id_nucleo == int(term))
+    rows = db.query(
+        n.id_nucleo, n.nombre_nucleo, n.id_nucleo_fuente,
+        m.nombre.label("municipio"), e.nombre.label("entidad"),
+    ).join(m, m.id_municipio == n.id_municipio).join(
+        e, e.id_entidad == m.id_entidad,
+    ).filter(n.activo.is_(True), or_(*matches)).order_by(
+        name, n.id_nucleo,
+    ).offset(skip).limit(limit + 1).all()
+    return {"items": [dict(row._mapping) for row in rows[:limit]], "mas": len(rows) > limit}
 
 
 def _change_filters(query, **filters):
@@ -94,14 +121,16 @@ def _change_filters(query, **filters):
 def list_changes(db: Session, *, skip: int, limit: int, **filters) -> dict[str, Any]:
     base = _change_filters(db.query(models.Bitacora), **filters)
     total = base.with_entities(func.count(models.Bitacora.id_bitacora)).scalar()
-    records = base.order_by(models.Bitacora.fecha_hora.desc(), models.Bitacora.id_bitacora.desc()).offset(skip).limit(limit).all()
-    users = _user_summaries(db, (record.id_usuario for record in records))
+    records = base.add_columns(models.NucleoAgrario.nombre_nucleo).outerjoin(
+        models.NucleoAgrario, models.NucleoAgrario.id_nucleo == models.Bitacora.id_nucleo,
+    ).order_by(models.Bitacora.fecha_hora.desc(), models.Bitacora.id_bitacora.desc()).offset(skip).limit(limit).all()
+    users = _user_summaries(db, (record.id_usuario for record, _ in records))
     return {"total": total, "items": [
         {"id_bitacora": record.id_bitacora, "fecha_hora": record.fecha_hora, "usuario": users.get(record.id_usuario),
          "id_proyecto": record.id_proyecto, "id_proyecto_nucleo": record.id_proyecto_nucleo, "id_nucleo": record.id_nucleo,
-         "entidad_tipo": record.entidad_tipo, "entidad_id": record.entidad_id, "accion": record.accion,
+         "nombre_nucleo": name, "entidad_tipo": record.entidad_tipo, "entidad_id": record.entidad_id, "accion": record.accion,
          "accion_descripcion": action_description(record.accion, record.valor_anterior, record.valor_nuevo),
-         "cambios": calculate_changes(record.valor_anterior, record.valor_nuevo)} for record in records]}
+         "cambios": calculate_changes(record.valor_anterior, record.valor_nuevo)} for record, name in records]}
 
 
 def list_access_events(db: Session, *, id_usuario: int | None, id_usuario_actor: int | None, tipo_evento: str | None, motivo_codigo: str | None, desde: datetime | None, hasta: datetime | None, skip: int, limit: int) -> dict[str, Any]:
