@@ -1,5 +1,7 @@
 """FastAPI application for the ProyectoNucleo target architecture."""
 
+import asyncio
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -8,7 +10,7 @@ from sqlalchemy.exc import DBAPIError, IntegrityError, InternalError, StatementE
 from psycopg2 import Error as PostgreSQLError
 
 from .config import AUTH_SETTINGS
-from .database import SessionLocal
+from .database import POOL_OVERFLOW, POOL_SIZE, POOL_TIMEOUT, SessionLocal
 from .routers import (
     audit,
     authentication,
@@ -66,6 +68,26 @@ async def csrf_cookie_guard(request, call_next):
             status_code=403, content={"detail": "Protección CSRF inválida"}
         )
     return await call_next(request)
+
+
+# Wait outside the synchronous worker threads. Otherwise a burst can occupy
+# every thread with pool checkouts while existing requests need one to finish.
+_api_slots = asyncio.BoundedSemaphore(POOL_SIZE + POOL_OVERFLOW)
+
+
+@app.middleware("http")
+async def limit_database_concurrency(request, call_next):
+    if not request.url.path.startswith("/api/"):
+        return await call_next(request)
+    try:
+        await asyncio.wait_for(_api_slots.acquire(), timeout=POOL_TIMEOUT)
+    except TimeoutError as exc:
+        return connection_pool_timeout_handler(request, exc)
+    try:
+        # call_next returns at response headers, before a slow download.
+        return await call_next(request)
+    finally:
+        _api_slots.release()
 
 
 # CORS must also cover responses returned directly by the CSRF guard.
