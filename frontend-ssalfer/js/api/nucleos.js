@@ -7,8 +7,18 @@
 
     const { get, post, patch } = window.ClienteAPI;
 
+    async function listarTodos(ruta) {
+        const todos = [];
+        const limite = 200;
+        for (let skip = 0; ; skip += limite) {
+            const pagina = await get(`${ruta}?skip=${skip}&limit=${limite}`);
+            todos.push(...pagina);
+            if (pagina.length < limite) return todos;
+        }
+    }
+
     function listar() {
-        return get("/nucleos");
+        return listarTodos("/nucleos");
     }
 
     function obtener(idNucleo) {
@@ -24,7 +34,7 @@
     }
 
     function listarPorProyecto(idProyecto) {
-        return get(`/proyectos/${idProyecto}/nucleos`);
+        return listarTodos(`/proyectos/${idProyecto}/nucleos`);
     }
 
     function vincularAProyecto(idProyecto, payload) {

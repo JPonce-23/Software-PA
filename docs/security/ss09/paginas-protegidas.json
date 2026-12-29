@@ -268,13 +268,13 @@
           "kind": "script",
           "url": "../js/api/proyectos.js",
           "path": "frontend-ssalfer/js/api/proyectos.js",
-          "sha256": "3922bee09e28332926807a3244715da9aea61a1b9674ea830b5d400482bfd1c6"
+          "sha256": "dc1cbfb11caf0f7ce0f24e505f0b9b3ce23e8a580eb3c0587f2271dbe68cb45f"
         },
         {
           "kind": "script",
           "url": "../js/api/nucleos.js",
           "path": "frontend-ssalfer/js/api/nucleos.js",
-          "sha256": "d487f12b63f9d14cca3ed36cc4469f5c9dd9472518c549797259a32d93b9f1f9"
+          "sha256": "1e002dd2f72d1212dd8feef0096538f238d39bbdc21688abb83dfe6b8bc00727"
         },
         {
           "kind": "script",
@@ -352,7 +352,7 @@
           "kind": "script",
           "url": "../js/api/documentos.js",
           "path": "frontend-ssalfer/js/api/documentos.js",
-          "sha256": "dcdc89912dc9d2e7a21183ef3f26aff1d39a434ed31591905754aea826672c45"
+          "sha256": "e6d6ef1ea5e3783cee80de945fef2adc8be4260394a11c69d068aebfa804b5ce"
         },
         {
           "kind": "script",
@@ -400,7 +400,7 @@
           "kind": "script",
           "url": "../js/dashboard.js",
           "path": "frontend-ssalfer/js/dashboard.js",
-          "sha256": "d218742b61f4ecc618d105d8c07ae3fbfd17bd98e38fa6c29157fb2f97922796"
+          "sha256": "b633d4c09043be59d6b5fe5777c2258310ae6a5a21c51f2fbe7faf20d82a70d2"
         },
         {
           "kind": "script",
@@ -833,13 +833,13 @@
           "kind": "script",
           "url": "../js/api/proyectos.js",
           "path": "frontend-ssalfer/js/api/proyectos.js",
-          "sha256": "3922bee09e28332926807a3244715da9aea61a1b9674ea830b5d400482bfd1c6"
+          "sha256": "dc1cbfb11caf0f7ce0f24e505f0b9b3ce23e8a580eb3c0587f2271dbe68cb45f"
         },
         {
           "kind": "script",
           "url": "../js/api/nucleos.js",
           "path": "frontend-ssalfer/js/api/nucleos.js",
-          "sha256": "d487f12b63f9d14cca3ed36cc4469f5c9dd9472518c549797259a32d93b9f1f9"
+          "sha256": "1e002dd2f72d1212dd8feef0096538f238d39bbdc21688abb83dfe6b8bc00727"
         },
         {
           "kind": "script",
@@ -917,7 +917,7 @@
           "kind": "script",
           "url": "../js/api/documentos.js",
           "path": "frontend-ssalfer/js/api/documentos.js",
-          "sha256": "dcdc89912dc9d2e7a21183ef3f26aff1d39a434ed31591905754aea826672c45"
+          "sha256": "e6d6ef1ea5e3783cee80de945fef2adc8be4260394a11c69d068aebfa804b5ce"
         },
         {
           "kind": "script",
@@ -965,7 +965,7 @@
           "kind": "script",
           "url": "../js/dashboard.js",
           "path": "frontend-ssalfer/js/dashboard.js",
-          "sha256": "d218742b61f4ecc618d105d8c07ae3fbfd17bd98e38fa6c29157fb2f97922796"
+          "sha256": "b633d4c09043be59d6b5fe5777c2258310ae6a5a21c51f2fbe7faf20d82a70d2"
         },
         {
           "kind": "script",

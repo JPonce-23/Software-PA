@@ -5,7 +5,8 @@
  *
  *   GET /proyectos
  *   GET /proyectos/{id_proyecto}/mapa
- *   GET /proyectos/{id_proyecto}/nucleos
+ *   GET /proyectos/{id_proyecto}/mapa/resumen
+ *   GET /proyectos/{id_proyecto}/nucleos (detalle bajo demanda)
  *   GET /proyecto-nucleo/{id_proyecto_nucleo}/parcelas
  *   GET /parcelas/{id_parcela}
  *   GET /parcelas/{id_parcela}/titulares
@@ -18,7 +19,7 @@
  *   3. Se muestran sus geometrías vigentes.
  *
  * La superficie afectada mostrada proviene de
- * superficie_afectada_ha del backend.
+ * la superficie registrada en la afectación o, en su ausencia, en sus destinos.
  *
  * NO se calcula superficie administrativa desde PostGIS.
  * NO se muestra porcentaje de participación de titulares.
@@ -789,84 +790,16 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
 
-    /*
-     * Genera el resumen administrativo usando los datos
-     * proyecto-núcleo.
-     *
-     * No utiliza geometría para calcular superficies.
-     */
-
-    function resumenDesdeNucleos(
-        nucleos
-    ) {
-
-        const lista =
-            Array.isArray(nucleos)
-                ? nucleos
-                : [];
-
-
-        const superficie =
-            lista.reduce(
-                (
-                    total,
-                    nucleo
-                ) =>
-                    total +
-                    Number(
-                        nucleo
-                            .superficie_afectada_ha ||
-                        0
-                    ),
-                0
-            );
-
-
-        const parcelas =
-            lista.reduce(
-                (
-                    total,
-                    nucleo
-                ) =>
-                    total +
-                    Number(
-                        nucleo
-                            .total_parcelas ||
-                        0
-                    ),
-                0
-            );
-
-
-        const afectaciones =
-            lista.reduce(
-                (
-                    total,
-                    nucleo
-                ) =>
-                    total +
-                    Number(
-                        nucleo
-                            .total_afectaciones ||
-                        0
-                    ),
-                0
-            );
-
-
-        return {
-
-            superficie,
-
-            nucleos:
-                lista.length,
-
-            parcelas,
-
-            afectaciones
-
-        };
-
+    function superficieRegistrada(valor, pendientes) {
+        if (valor == null) {
+            return pendientes ? "Sin superficie registrada" : "—";
+        }
+        const area = formatearHectareas(valor);
+        if (!pendientes) return area;
+        const aviso = pendientes === 1
+            ? "1 afectación incompleta"
+            : pendientes + " afectaciones incompletas";
+        return area + " (parcial, " + aviso + ")";
     }
 
 
@@ -2314,7 +2247,7 @@ document.addEventListener("DOMContentLoaded", () => {
     ) {
 
         return window.ClienteAPI.get(
-            `/proyectos/${idProyecto}/mapa`
+            `/proyectos/${idProyecto}/mapa?incluir_trazos=false&simplificar_ddv=true`
         );
 
     }
@@ -2623,7 +2556,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function mostrarResumenProyecto(
         proyecto,
-        nucleos
+        resumen
     ) {
 
         if (!proyecto) {
@@ -2633,12 +2566,6 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
 
         }
-
-
-        const resumen =
-            resumenDesdeNucleos(
-                nucleos
-            );
 
 
         if (
@@ -2665,9 +2592,7 @@ document.addEventListener("DOMContentLoaded", () => {
         ) {
 
             elementos.valorSuperficie.textContent =
-                formatearHectareas(
-                    resumen.superficie
-                );
+                superficieRegistrada(resumen.superficie, resumen.sin_superficie);
 
 
             elementos.resumenSuperficie.hidden =
@@ -2843,11 +2768,9 @@ document.addEventListener("DOMContentLoaded", () => {
             );
 
 
-            const nucleos =
-                await obtenerNucleosProyecto(
-                    idProyecto
-                );
-
+            const resumen = await window.ClienteAPI.get(
+                `/proyectos/${idProyecto}/mapa/resumen`
+            );
 
             if (
                 consultaDetalle !== revisionDetalle || idProyectoActivo !==
@@ -2857,12 +2780,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 return;
 
             }
-
-
-            const resumen =
-                resumenDesdeNucleos(
-                    nucleos
-                );
 
 
             agregarDatoDetalle(
@@ -2897,9 +2814,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             agregarDatoDetalle(
                 "Superficie afectada",
-                formatearHectareas(
-                    resumen.superficie
-                )
+                superficieRegistrada(resumen.superficie, resumen.sin_superficie)
             );
 
 
@@ -3056,10 +2971,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             agregarDatoDetalle(
                 "Superficie afectada",
-                formatearHectareas(
-                    asociacion
-                        ?.superficie_afectada_ha
-                )
+                superficieRegistrada(asociacion?.superficie_resumen_ha, asociacion?.afectaciones_superficie_incompleta)
             );
 
 
@@ -3698,7 +3610,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
         // Los indicadores no bloquean las capas ni esperan al GeoJSON o a la
-        // paginación administrativa. El token descarta respuestas de otro proyecto.
+        // consulta administrativa. El token descarta respuestas de otro proyecto.
         metricasProyecto(proyecto.id_proyecto,()=>cargaActual===tokenCarga);
 
         /*
@@ -3709,7 +3621,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const [
             resultadoMapa,
-            resultadoNucleos
+            resultadoResumen
         ] = await Promise.allSettled([
 
             cargarMapaDeProyecto(
@@ -3717,9 +3629,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 cargaActual
             ),
 
-            obtenerNucleosProyecto(
-                proyecto.id_proyecto
-            )
+            window.ClienteAPI.get(`/proyectos/${proyecto.id_proyecto}/mapa/resumen`)
 
         ]);
 
@@ -3786,13 +3696,13 @@ document.addEventListener("DOMContentLoaded", () => {
          */
 
         if (
-            resultadoNucleos.status ===
+            resultadoResumen.status ===
             "fulfilled"
         ) {
 
             mostrarResumenProyecto(
                 proyecto,
-                resultadoNucleos.value
+                resultadoResumen.value
             );
 
         } else {
@@ -3803,8 +3713,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
             console.error(
-                "Error al consultar núcleos del proyecto:",
-                resultadoNucleos.reason
+                "Error al consultar el resumen del proyecto:",
+                resultadoResumen.reason
             );
 
         }
@@ -3944,63 +3854,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
     async function cargarProyectos() {
-
-        const limite =
-            200;
-
-
-        const todos =
-            [];
-
-
-        let skip =
-            0;
-
-
-        while (true) {
-
-            const respuesta =
-                await window.ClienteAPI.get(
-                    `/proyectos?skip=${skip}&limit=${limite}`
-                );
-
-
-            const pagina =
-                extraerLista(
-                    respuesta,
-                    [
-                        "items",
-                        "data",
-                        "proyectos"
-                    ]
-                );
-
-
-            todos.push(
-                ...pagina
-            );
-
-
-            if (
-                pagina.length <
-                limite
-            ) {
-
-                break;
-
-            }
-
-
-            skip +=
-                limite;
-
-        }
-
-
-        proyectos =
-            window.ProyectosAPI.ordenar(todos);
-
-
+        proyectos = await window.ProyectosAPI.listarInicial();
         proyectoPorId.clear();
 
 

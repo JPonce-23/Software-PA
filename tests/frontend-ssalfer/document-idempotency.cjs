@@ -82,6 +82,7 @@ test('El guardar real del gestor conserva la clave tras error y cambia al selecc
 });
 
 for (const [code, status, fragment] of [
+  ['DOCUMENT_INSPECTION_BUSY', 503, 'mismo archivo'],
   ['DOCUMENT_DUPLICATE', 409, 'ya está registrado'],
   ['DOCUMENT_IDEMPOTENCY_CONFLICT', 409, 'corresponde a otra carga'],
   ['DOCUMENT_RECONCILIATION_REQUIRED', 409, 'requiere revisión'],

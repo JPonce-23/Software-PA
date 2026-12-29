@@ -32,7 +32,12 @@ function harness(source,{data=dataset(),fail=()=>false,hold=()=>null,catalogMiss
     const nodes=new Map(ids.map(id=>[id,{textContent:''}]));
     const calls=[],layers=[],errors=[];
     async function get(url){
-        calls.push(url);const pending=hold(url);if(pending)await pending;
+        calls.push(url);
+        if(url.endsWith('/mapa/resumen')){
+            if(fail('nuclei'))throw Error('Resumen no disponible');
+            return {nucleos:data.nuclei.length,superficie:'1.125',parcelas:3,afectaciones:4};
+        }
+        const pending=hold(url);if(pending)await pending;
         if(fail(url))throw Error('Fallo parcial sintético');
         if(url==='/catalogos/operativos/resultado_convocatoria')return catalogMissing?[]:[{codigo:'celebrada',id_catalogo_opcion:50}];
         if(url.endsWith('/mapa/indicadores'))return {asambleas_realizadas:catalogMissing?null:Math.ceil(data.nuclei.length/2),
@@ -129,11 +134,37 @@ test('real geographic loader keeps coordinates/properties and discards stale pro
     release();await stale;assert.equal(inserted.length,1);assert.equal(inserted[0].project,2);
     assert.equal(inserted[0].feature,feature);assert.equal(fresh.geojson.features[0],feature);
 });
-test('GeoJSON loading/render function and administrative pagination stay byte identical',()=>{
+test('opening a large map only needs administrative totals, not every page',async()=>{
+    const h=harness(current,{data:dataset(10000)});
+    h.context.obtenerNucleosProyecto=()=>assert.fail('unexpected paginated listing');
+    let summary;
+    h.context.mostrarResumenProyecto=(_,result)=>{summary=result};
+    await h.context.cargarProyecto(1);
+    assert.deepEqual(h.calls,['/proyectos/1/mapa/indicadores','/proyectos/1/mapa/resumen']);
+    assert.deepEqual(summary,{nucleos:10000,superficie:'1.125',parcelas:3,afectaciones:4});
+});
+test('GeoJSON loading/render function and on-demand pagination stay byte identical',()=>{
     for(const [start,end]of [
         ['    async function cargarMapaDeProyecto(','    /* =====================================================\n       RESUMEN DEL PROYECTO'],
         ['    async function obtenerNucleosProyecto(','    async function obtenerParcelasProyectoNucleo('],
-        ['    function mostrarResumenProyecto(','    async function mostrarDetalleFeature('],
     ])assert.equal(section(current,start,end),section(original,start,end));
 });
 }
+
+test('Superficie del mapa distingue cero, ausencia y subtotal pendiente',()=>{
+    const elementos={valorSuperficie:{},resumenSuperficie:{hidden:true}};
+    const ctx=vm.createContext({elementos});
+    vm.runInContext(section(current,'    function valorPresente(','    function formatearFecha('),ctx);
+    vm.runInContext(section(current,'    function superficieRegistrada(','    /* ==='),ctx);
+    vm.runInContext(section(current,'    function mostrarResumenProyecto(','    /* ==='),ctx);
+    for (const [superficie,sin_superficie,label] of [
+        ['0',0,'0 ha'],
+        [null,1,'Sin superficie registrada'],
+        ['87.4059428',21,'87.4059 ha (parcial, 21 afectaciones incompletas)'],
+        ['5',0,'5 ha'],
+    ]) {
+        ctx.mostrarResumenProyecto({}, {superficie,sin_superficie});
+        assert.equal(elementos.valorSuperficie.textContent,label);
+        assert.equal(elementos.resumenSuperficie.hidden,false);
+    }
+});

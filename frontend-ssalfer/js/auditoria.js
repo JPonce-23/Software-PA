@@ -6,12 +6,81 @@ document.addEventListener("DOMContentLoaded", async () => {
     const tiposDocumentoPorId=new Map();
     const valorCambio=(valor,campo)=>campo==="id_tipo_documento"&&tiposDocumentoPorId.has(Number(valor))?tiposDocumentoPorId.get(Number(valor)):etiquetas.valor(valor,campo,id=>usuariosPorId.get(id));
     const proyectosPorId = new Map();
-    const nucleosPorId = new Map();
     const contextosPorId = new Map();
 
     const tecnicoFiltro=document.createElement('details');tecnicoFiltro.innerHTML='<summary>Filtros técnicos avanzados</summary>';
     const filtroId=document.getElementById('cambiosEntidadId')?.closest('.auditoria-campo');
     if(filtroId){filtroId.before(tecnicoFiltro);tecnicoFiltro.append(filtroId);}
+    function etiquetaNucleo(n) {
+        const ubicacion = [n.municipio, n.entidad].filter(Boolean).join(", ");
+        return [n.nombre_nucleo, ubicacion, n.id_nucleo_fuente, `ID ${n.id_nucleo}`].filter(Boolean).join(" · ");
+    }
+
+    function iniciarBuscadorNucleos() {
+        const campo = document.getElementById("buscarNucleo");
+        const lista = document.getElementById("cambiosNucleo");
+        const aviso = document.getElementById("estadoNucleos");
+        const anterior = document.getElementById("nucleosAnterior");
+        const siguiente = document.getElementById("nucleosSiguiente");
+        const limite = 30;
+        let inicio = 0, espera, peticion;
+
+        function limpiar() {
+            clearTimeout(espera);
+            peticion?.abort();
+            inicio = 0;
+            campo.setCustomValidity("");
+            lista.replaceChildren(new Option("Todos", ""));
+            lista.disabled = true;
+            anterior.hidden = siguiente.hidden = true;
+            aviso.textContent = "";
+        }
+
+        function buscar(skip, demora = 0) {
+            limpiar();
+            const texto = campo.value.trim();
+            if (!texto) return;
+            campo.setCustomValidity("Selecciona un núcleo o borra la búsqueda para consultar todos.");
+            aviso.textContent = "Buscando núcleos…";
+            espera = setTimeout(async () => {
+                peticion = new AbortController();
+                const {signal} = peticion;
+                try {
+                    const {items, mas} = await window.AuditoriaAPI.buscarNucleos(texto, skip, limite, signal);
+                    if (signal.aborted) return;
+                    inicio = skip;
+                    lista.replaceChildren(new Option(items.length ? "Selecciona un núcleo" : "Sin resultados", ""));
+                    for (const n of items) {
+                        lista.add(new Option(etiquetaNucleo(n), String(n.id_nucleo)));
+                    }
+                    lista.disabled = !items.length;
+                    anterior.hidden = !skip;
+                    siguiente.hidden = !mas;
+                    aviso.textContent = items.length
+                        ? `Resultados ${skip + 1}–${skip + items.length}. Selecciona un núcleo para filtrar.`
+                        : "Sin coincidencias. Prueba otro nombre, clave o ID.";
+                } catch {
+                    if (!signal.aborted) aviso.textContent = "No se pudo buscar. Pulsa Enter para reintentar.";
+                }
+            }, demora);
+        }
+
+        campo.addEventListener("input", () => buscar(0, 300));
+        campo.addEventListener("keydown", event => {
+            if (event.key === "Enter" && campo.value.trim() && !lista.value) {
+                event.preventDefault();
+                buscar(inicio);
+            }
+        });
+        lista.addEventListener("change", () => {
+            campo.setCustomValidity(lista.value ? "" : "Selecciona un núcleo o borra la búsqueda.");
+            aviso.textContent = lista.selectedOptions[0].text;
+        });
+        anterior.addEventListener("click", () => buscar(Math.max(0, inicio - limite)));
+        siguiente.addEventListener("click", () => buscar(inicio + limite));
+        el.formCambios.addEventListener("reset", limpiar);
+    }
+
     async function cargarFiltrosHumanos() {
         function convertir(id, etiqueta, opciones, vacio = "Todos") {
             const previo = document.getElementById(id);
@@ -25,7 +94,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             document.querySelector(`label[for="${id}"]`).textContent = etiqueta;
             return select;
         }
-        const [usuarios, proyectos, nucleos] = await Promise.all([
+        const [usuarios, proyectos] = await Promise.all([
             (async () => {
                 const todos = [];
                 for (let skip = 0; ; skip += 200) {
@@ -34,7 +103,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                     if (pagina.length < 200) return todos;
                 }
             })(),
-            window.ProyectosAPI.listar(), window.NucleosAPI.listar()
+            window.ProyectosAPI.listarInicial()
         ]);
         try{(await window.CatalogosAPI.tiposDocumento(true)).forEach(t=>tiposDocumentoPorId.set(t.id_tipo_documento,t.nombre));}catch{ /* El detalle técnico permanece disponible. */ }
         usuarios.forEach(u=>usuariosPorId.set(Number(u.id_usuario),nombreUsuario(u)));
@@ -45,9 +114,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         convertir("accesosUsuario", "Usuario afectado", opcionesUsuario);
         convertir("accesosActor", "Usuario que realizó la acción", opcionesUsuario);
         proyectos.forEach(item => proyectosPorId.set(Number(item.id_proyecto), item.nombre_proyecto));
-        nucleos.forEach(item => nucleosPorId.set(Number(item.id_nucleo), item.nombre_nucleo));
         const proyecto = convertir("cambiosProyecto", "Proyecto", [...proyectosPorId]);
-        convertir("cambiosNucleo", "Núcleo", [...nucleosPorId]);
         const contexto = convertir("cambiosProyectoNucleo", "Núcleo del proyecto", [], "Selecciona primero un proyecto");
         contexto.disabled = true;
         let revision = 0;
@@ -61,8 +128,9 @@ document.addEventListener("DOMContentLoaded", async () => {
                 if (actual !== revision) return;
                 contexto.replaceChildren(new Option("Todos los núcleos del proyecto", ""));
                 lista.forEach(item => {
-                    contexto.add(new Option(item.nombre_nucleo, String(item.id_proyecto_nucleo)));
-                    contextosPorId.set(Number(item.id_proyecto_nucleo), item.nombre_nucleo);
+                    const etiqueta = etiquetaNucleo(item);
+                    contexto.add(new Option(etiqueta, String(item.id_proyecto_nucleo)));
+                    contextosPorId.set(Number(item.id_proyecto_nucleo), etiqueta);
                 });
                 contexto.disabled = false;
             } catch (error) {
@@ -86,7 +154,9 @@ document.addEventListener("DOMContentLoaded", async () => {
             limit: 50,
             total: 0,
             items: [],
-            cargando: false
+            cargando: false,
+            consultado: false,
+            revision: 0
         },
 
         accesos: {
@@ -94,7 +164,9 @@ document.addEventListener("DOMContentLoaded", async () => {
             limit: 50,
             total: 0,
             items: [],
-            cargando: false
+            cargando: false,
+            consultado: false,
+            revision: 0
         }
     };
 
@@ -939,11 +1011,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
     async function cargarCambios() {
-        if (
-            estado.cambios.cargando
-        ) {
-            return;
-        }
+        const revision = ++estado.cambios.revision;
 
         limpiarError();
 
@@ -968,6 +1036,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                         parametrosCambios()
                     );
 
+            if (revision !== estado.cambios.revision) return;
             estado.cambios.total =
                 Number(
                     respuesta?.total || 0
@@ -981,8 +1050,11 @@ document.addEventListener("DOMContentLoaded", async () => {
                     : [];
 
             renderCambios();
+            estado.cambios.consultado = true;
 
         } catch (error) {
+            if (revision !== estado.cambios.revision) return;
+            estado.cambios.consultado = false;
             estado.cambios.total = 0;
             estado.cambios.items = [];
 
@@ -995,22 +1067,16 @@ document.addEventListener("DOMContentLoaded", async () => {
             mostrarError(error);
 
         } finally {
-            estado.cambios.cargando =
-                false;
-
-            actualizarPaginacion(
-                "cambios"
-            );
+            if (revision === estado.cambios.revision) {
+                estado.cambios.cargando = false;
+                actualizarPaginacion("cambios");
+            }
         }
     }
 
 
     async function cargarAccesos() {
-        if (
-            estado.accesos.cargando
-        ) {
-            return;
-        }
+        const revision = ++estado.accesos.revision;
 
         limpiarError();
 
@@ -1035,6 +1101,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                         parametrosAccesos()
                     );
 
+            if (revision !== estado.accesos.revision) return;
             estado.accesos.total =
                 Number(
                     respuesta?.total || 0
@@ -1048,8 +1115,11 @@ document.addEventListener("DOMContentLoaded", async () => {
                     : [];
 
             renderAccesos();
+            estado.accesos.consultado = true;
 
         } catch (error) {
+            if (revision !== estado.accesos.revision) return;
+            estado.accesos.consultado = false;
             estado.accesos.total = 0;
             estado.accesos.items = [];
 
@@ -1062,12 +1132,10 @@ document.addEventListener("DOMContentLoaded", async () => {
             mostrarError(error);
 
         } finally {
-            estado.accesos.cargando =
-                false;
-
-            actualizarPaginacion(
-                "accesos"
-            );
+            if (revision === estado.accesos.revision) {
+                estado.accesos.cargando = false;
+                actualizarPaginacion("accesos");
+            }
         }
     }
 
@@ -1105,8 +1173,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         if (
             nombre === "cambios" &&
-            estado.cambios.items.length === 0 &&
-            estado.cambios.total === 0
+            !estado.cambios.cargando &&
+            !estado.cambios.consultado
         ) {
             cargarCambios();
         }
@@ -1114,8 +1182,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         if (
             nombre === "accesos" &&
-            estado.accesos.items.length === 0 &&
-            estado.accesos.total === 0
+            !estado.accesos.cargando &&
+            !estado.accesos.consultado
         ) {
             cargarAccesos();
         }
@@ -1219,7 +1287,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         const resumen=document.createElement('div');resumen.className='auditoria-detalle-grid';
         resumen.append(bloqueDato('Usuario',nombreUsuario(item.usuario)),bloqueDato('Correo',item.usuario?.correo),bloqueDato('Proyecto',titulo),bloqueDato('Entidad',etiquetas.entidad(item.entidad_tipo)),bloqueDato('Acción',accion));
         if(item.id_proyecto_nucleo)resumen.append(bloqueDato('Núcleo del proyecto',contextosPorId.get(Number(item.id_proyecto_nucleo))||'Nombre no disponible'));
-        if(item.id_nucleo)resumen.append(bloqueDato('Núcleo',nucleosPorId.get(Number(item.id_nucleo))||'Nombre no disponible'));
+        if(item.id_nucleo)resumen.append(bloqueDato('Núcleo',item.nombre_nucleo ? `${item.nombre_nucleo} · ID ${item.id_nucleo}` : `ID ${item.id_nucleo}`));
         el.modalContenido.append(frase,resumen);
         const h=document.createElement('h3');h.textContent='Campos modificados';el.modalContenido.append(h);
         for(const c of item.cambios||[]){const linea=document.createElement('p');linea.className='auditoria-cambio-linea';linea.textContent=`${etiquetas.campo(item.entidad_tipo,c.campo)}: ${valorCambio(c.anterior,c.campo)} → ${valorCambio(c.nuevo,c.campo)}`;el.modalContenido.append(linea);}
@@ -1380,6 +1448,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     el.limiteCambios.addEventListener(
         "change",
         async () => {
+            if (!el.formCambios.reportValidity()) {
+                el.limiteCambios.value = String(estado.cambios.limit);
+                return;
+            }
             estado.cambios.limit =
                 Number(
                     el.limiteCambios.value
@@ -1412,6 +1484,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     el.btnAnteriorCambios.addEventListener(
         "click",
         async () => {
+            if (!el.formCambios.reportValidity()) return;
             estado.cambios.skip =
                 Math.max(
                     0,
@@ -1427,6 +1500,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     el.btnSiguienteCambios.addEventListener(
         "click",
         async () => {
+            if (!el.formCambios.reportValidity()) return;
             if (
                 estado.cambios.skip +
                 estado.cambios.limit >=
@@ -1568,6 +1642,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
 
         if (sesion.user?.rol === "admin") {
+            iniciarBuscadorNucleos();
             try { await cargarFiltrosHumanos(); }
             catch (error) { mostrarError(error); }
         }

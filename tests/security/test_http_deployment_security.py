@@ -81,20 +81,59 @@ class HttpDeploymentTests(unittest.TestCase):
         rows=values(self.server,'add_header')
         self.assertEqual(len(rows),len(self.headers))
         self.assertEqual(self.headers['X-Content-Type-Options'],['nosniff','always'])
-        self.assertEqual(self.headers['Cache-Control'],['private, no-store','always'])
+        self.assertEqual(self.headers['Cache-Control'],['$cache_policy','always'])
         self.assertEqual(self.headers['Referrer-Policy'],['no-referrer','always'])
         self.assertEqual(self.headers['X-Frame-Options'],['SAMEORIGIN','always'])
         self.assertEqual(self.headers['Permissions-Policy'],['camera=(), microphone=(), geolocation=()','always'])
 
     def test_header_inheritance_model_covers_success_and_error_statuses(self):
+        policies = {b.words[2]: dict(b.directives) for b in self.conf.children if b.words[0] == "map"}
+        self.assertEqual(policies["$cache_policy"], {
+            "default": "private, no-store", "200": "$asset_policy", "304": "$asset_policy",
+        })
+        self.assertEqual(policies["$asset_policy"]["default"], "private, no-store")
         for location in self.locations.values():
             self.assertFalse(values(location,'add_header'),'child would replace server headers on nginx1.27')
             for status in (200,401,403,404,413,500,502):
                 with self.subTest(location=location.words,status=status):
                     modeled={name:row[0] for name,row in self.headers.items() if row[-1]=='always'}
-                    self.assertEqual(modeled['Cache-Control'],'private, no-store')
+                    policy = policies[modeled["Cache-Control"]]
+                    value = policy.get(str(status), policy["default"])
+                    if value == "$asset_policy":
+                        value = policies[value]["default"]
+                    self.assertEqual(value, "private, no-store")
                     self.assertEqual(modeled['X-Content-Type-Options'],'nosniff')
                     self.assertIn('Content-Security-Policy-Report-Only',modeled)
+
+    def test_only_versioned_files_with_reviewed_bytes_are_cacheable(self):
+        pins = {
+            "/js/vendor/exceljs-4.4.0-ssalfer.min.js": "cd738e64c8d89615473b662ba0bc8fdd8b07d6baa29837b3225986529bba7a57",
+            "/js/vendor/html2canvas-1.4.1.min.js": "e87e550794322e574a1fda0c1549a3c70dae5a93d9113417a429016838eab8cb",
+            "/js/vendor/leaflet-1.9.4/leaflet.js": "db49d009c841f5ca34a888c96511ae936fd9f5533e90d8b2c4d57596f4e5641a",
+            "/js/vendor/xlsx-0.20.3.mini.min.js": "0cb353f830d7288385492c83d277b058ddeac664ca51cf1393aa1fd3e2b70939",
+        }
+        block = next(b for b in self.conf.children if b.words == ["map", "$uri", "$asset_policy"])
+        self.assertIn(["map", "$status", "$cache_policy"], [b.words for b in self.conf.children])
+        self.assertEqual(dict(block.directives), {"default": "private, no-store",
+                          **{path: "public, max-age=86400" for path in pins}})
+        for path, digest in pins.items():
+            self.assertEqual(hashlib.sha256((WEB / path.lstrip("/")).read_bytes()).hexdigest(), digest)
+
+    def test_gzip_is_limited_to_public_assets(self):
+        self.assertFalse(values(self.server, 'gzip'))
+        self.assertFalse(values(self.conf, 'gzip'))
+        compressed = [location for location in self.locations.values() if values(location, 'gzip')]
+        self.assertEqual(len(compressed), 1)
+        assets = compressed[0]
+        self.assertEqual(assets.words[:2], ['location', '~*'])
+        self.assertEqual(values(assets, 'gzip'), [['on']])
+        self.assertEqual(values(assets, 'gzip_vary'), [['on']])
+        self.assertFalse(values(assets, 'proxy_pass'))
+        pattern = re.compile(assets.words[2], re.I)
+        for path in ('/js/mapa.js', '/styles/shared.css', '/img/icon.svg'):
+            self.assertRegex(path, pattern)
+        for path in ('/api/documentos/1/anexo.js', '/api/proyectos', '/dashboard.html', '/health'):
+            self.assertNotRegex(path, pattern)
 
     def test_health_uses_content_type_without_losing_headers(self):
         health=self.locations[('=','/health')]
@@ -157,7 +196,9 @@ class HttpDeploymentTests(unittest.TestCase):
             'filename':'version.nombre_original'})
         self.assertNotIn('safe_version_path',code)
         self.assertNotIn('FileResponse',code)
-        self.assertIn("methods=['GET', 'HEAD']",code)
+        path = '/documentos/versiones/{id_version}/descarga'
+        self.assertCountEqual([ast.unparse(d) for d in node.decorator_list],
+                              [f'router.get({path!r})', f'router.head({path!r})'])
         self.assertIn('status_code=404',code)
 
         download_tree=ast.parse((ROOT/'backend/app/services/document_download.py').read_text())

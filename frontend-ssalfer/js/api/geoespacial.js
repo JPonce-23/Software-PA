@@ -2,7 +2,15 @@
     "use strict";
     const base = window.ClienteAPI, id = encodeURIComponent;
     const c = { get:(ruta,o)=>base.get(ruta,{carga:"#conciliacionGeoespacial",...o}), post:(ruta,d,o)=>base.post(ruta,d,{carga:"#conciliacionGeoespacial",...o}) };
-    const query = p => { const q = new URLSearchParams(); Object.entries(p || {}).forEach(([k,v]) => { if (v !== "" && v != null) q.set(k,v); }); return q.size ? `?${q}` : ""; };
+    const query = p => {
+        const q = new URLSearchParams();
+        for (const [k,v] of Object.entries(p || {})) {
+            for (const item of Array.isArray(v) ? v : [v]) {
+                if (item !== "" && item != null) q.append(k, item);
+            }
+        }
+        return q.size ? `?${q}` : "";
+    };
     // La lectura histórica es explícita y nunca se transmite a operaciones de escritura.
     const lectura = (ruta, filtros, opciones = {}, paginar = false) => {
         const {incluir_inactivas, ...peticion} = opciones;
@@ -31,6 +39,7 @@
         decisiones: (i,f,o) => lectura(`${feature(i,f)}/decisiones`,null,o),
         decidir: (i,f,d,o) => c.post(`${feature(i,f)}/decisiones`,d,o),
         geometria: (i,f,o) => lectura(`${feature(i,f)}/geometria`,null,o),
+        geometrias: (i,ids,o) => lectura(`${imp(i)}/features/geometrias`,{id_feature:ids},o),
         reconciliar: (i,d,o) => c.post(`${imp(i)}/reconciliar`,d,o),
         ciclos: (i,f,o) => lectura(`${imp(i)}/conciliaciones`,f,o),
         ciclo: (i,k,o) => lectura(`${imp(i)}/conciliaciones/${id(k)}`,null,o),

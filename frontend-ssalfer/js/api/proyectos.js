@@ -25,6 +25,15 @@
         }
     }
 
+    // Solo para los consumidores iniciales del documento. Las recargas usan listar().
+    let inicial;
+    function listarInicial() {
+        return inicial ||= listar().catch(error => {
+            inicial = null;
+            throw error;
+        });
+    }
+
     function obtener(idProyecto) {
         return get(`/proyectos/${idProyecto}`);
     }
@@ -59,7 +68,7 @@
 
     window.ProyectosAPI = {
         revocarUsuario: (idProyecto, idUsuario, motivo) => del(`/proyectos/${idProyecto}/usuarios/${idUsuario}`, { motivo }),
-        listar, ordenar,
+        listar, listarInicial, ordenar,
         obtener,
         crear,
         actualizar,

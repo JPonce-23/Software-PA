@@ -48,7 +48,12 @@
         );
     }
 
+    function buscarNucleos(q, skip, limit, signal) {
+        return get(`/auditoria/nucleos${construirQuery({q, skip, limit})}`, {signal, silencioso: true});
+    }
+
     window.AuditoriaAPI = {
+        buscarNucleos,
         listarCambios,
         listarAccesos
     };

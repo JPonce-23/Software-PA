@@ -5,13 +5,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     // La barrera autoriza la página antes de inicializar componentes compartidos.
     if (window.SSALFER_SESION_LISTA && !(await window.SSALFER_SESION_LISTA)) return;
 
-    // Shared only by the two initial consumers of this document. No persistent cache.
-    let proyectosDocumento;
-    function proyectosDelDocumento() {
-        return proyectosDocumento ||= window.ProyectosAPI.listar();
-    }
-
-
     /* =====================================================
                         UTILIDADES
     ====================================================== */
@@ -707,7 +700,7 @@ configurarAccesoMapa();
         try {
 
             const proyectos =
-                await proyectosDelDocumento();
+                await window.ProyectosAPI.listarInicial();
 
 
             const parametrosActuales =
@@ -935,7 +928,7 @@ configurarAccesoMapa();
                 obtenerReporte("obtenerKpiDashboard", "No fue posible cargar los KPI del dashboard."),
                 obtenerReporte("obtenerConveniosValoresDeclarados", "No fue posible cargar los valores declarados de convenios.")
             ]);
-            const proyectos = await proyectosDelDocumento();
+            const proyectos = await window.ProyectosAPI.listarInicial();
 
 
             /*

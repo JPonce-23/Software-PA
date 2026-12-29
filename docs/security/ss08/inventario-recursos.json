@@ -43,7 +43,7 @@
     },
     {
       "path": "dashboard.html",
-      "sha256": "47b5c2cdaf12780169f538705c2525241fe0f3a1f9077fa19c33c80220534786",
+      "sha256": "940ff4d775be0499c61abd81a31832dc3229b2ca5c312537f18a1a14b0f098e0",
       "scripts": [
         "./js/utils/rutas.js",
         "./js/utils/permisos.js",
@@ -74,8 +74,6 @@
         "./js/api/indemnizacion.js",
         "./js/api/reportes.js",
         "./js/utils/marco.js",
-        "./js/vendor/exceljs-4.4.0-ssalfer.min.js",
-        "./js/vendor/html2canvas-1.4.1.min.js",
         "./js/utils/dashboardExcel.js",
         "./js/dashboard.js"
       ],
@@ -283,7 +281,7 @@
     },
     {
       "path": "pages/auditoria.html",
-      "sha256": "c539eb10100318acc4e69390db8c215699a4e8cfaa8b51faa970a59540d0e76d",
+      "sha256": "50f18d1ad8a72209102ef8c550274721602483c0ff04014b53350f2777760dc4",
       "scripts": [
         "../js/utils/rutas.js",
         "../js/utils/permisos.js",
