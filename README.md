@@ -326,9 +326,12 @@ docker compose -f docker-compose.yml -f docker-compose.ssalfer.yml -f docker-com
   exec -T backend python -c "import urllib.request; print(urllib.request.urlopen('http://localhost:8000/health').read().decode())"
 ```
 
-`/health` debe reportar las migraciones aplicadas (schema 32 en esta rama). Después comprobar autenticado
-`GET /api/catalogos/nucleos?limit=20` y un filtro territorial conocido; comparar
-con SQL si es necesario. El endpoint conserva su autenticación y sus cuatro roles.
+Con todas las migraciones de esta rama aplicadas, `/health` debe devolver
+`{"status":"ok","schema":37}`. La entrega de Patrenes en `deploy/ssalfer-r2/`
+está fijada al esquema 035 y tiene su propio procedimiento de actualización.
+Con una sesión autenticada, comprueba `GET /api/catalogos/nucleos?limit=20`
+y un filtro territorial conocido. Compara con SQL si es necesario.
+El endpoint conserva su autenticación y sus cuatro roles.
 En desarrollo usar consistentemente la configuración Compose de desarrollo.
 
 También puede ejecutarse directamente en un entorno Python con `psycopg2` y
