@@ -92,6 +92,45 @@ jobs:
           python3 -B -m unittest discover -s tests/ci -p 'test_osv.py'
           python3 -B tests/ci/check_osv.py
 
+  r2-read-regressions:
+    name: SSALFER PostgreSQL and GIS reads
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      COMPOSE_FILE: backend/tests/convenio_report_compose.yml
+      COMPOSE_PROJECT_NAME: ssalfer-r2-reads
+      COMPOSE_DISABLE_ENV_FILE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Prepare disposable PostGIS and the application test worker
+        run: |
+          docker pull "$(docker compose config --images db)"
+          docker build --build-arg INSTALL_TEST_DEPS=true --tag software-pa-backend backend
+          docker compose up -d --wait db
+          docker compose run --rm -T --no-deps worker python -B tests/setup_convenio_report_db.py
+      - name: Check query counts, page boundaries, permissions and GIS payloads
+        run: |
+          docker compose run --rm -T --no-deps worker python -B -m pytest -p no:cacheprovider -q \
+            tests/test_r2_read_performance.py \
+            tests/test_projects_read_performance.py::test_bounded_loading_and_serialization \
+            tests/test_access_context_performance.py::test_minimal_guards_and_cost_independent_of_children \
+            tests/test_dashboard_summary_performance.py::test_equivalent_counts_details_and_scope \
+            tests/test_map_indicators_performance.py::test_equivalent_indicators_and_scope \
+            tests/test_report_references_performance.py::test_equivalent_references_and_visibility
+      - name: Verify territorial visibility against the national fixture
+        run: |
+          docker compose exec -T db psql -X -v ON_ERROR_STOP=1 -U report_owner -d software_pa_test \
+            < backend/db/fixtures/001_catalogo_territorial_inegi.sql
+          docker compose run --rm -T --no-deps worker python -B scripts/import_catalogo_nucleos_ran.py \
+            db/fixtures/catalogo_nucleos_ran.csv --apply --expected-database software_pa_test --actor-user-id 1
+          docker compose run --rm -T --no-deps worker python -B -m pytest -p no:cacheprovider -q \
+            tests/test_territorial_catalog_performance.py::test_http_json_and_roles
+      - name: Remove disposable test containers
+        if: always()
+        run: docker compose down
+
   ssalfer-node:
     name: SSALFER Node regressions
     runs-on: ubuntu-24.04
