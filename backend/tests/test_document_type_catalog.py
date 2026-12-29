@@ -307,7 +307,7 @@ def test_foreign_target_not_visible(docs, role):
 
 
 def test_health_current_schema(docs):
-    assert docs.api("GET", "/health").json() == {"status": "ok", "schema": 35}
+    assert docs.api("GET", "/health").json() == {"status": "ok", "schema": 37}
 
 
 # The upload regression runs in test_document_upload_independent.py. This
